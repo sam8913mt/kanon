@@ -49,6 +49,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const safeNext = next && /^\/(?!\/)/.test(next) ? next : '';
     // بعد از ساخت پروفایل: صفحه‌ی تکمیل پروفایل؛ بعد از ورود عادی: مقصد قبلی یا نمای کامل پروفایل
     if (mode === 'up') location.href = U.completeProfile() + (safeNext ? '?next=' + encodeURIComponent(safeNext) : '');
-    else location.href = safeNext || (r.data && r.data.panel ? '/admin/' : U.profile());
+    else location.href = safeNext || (r.data && r.data.panel ? CFG.BASE + '/admin' : U.profile());
   };
 });

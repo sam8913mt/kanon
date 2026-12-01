@@ -289,16 +289,16 @@ function pf_registrations(PDO $pdo, int $mid, array $v, ?int $regId = null): arr
             $ans->execute([$r['id']]);
             // فایل‌های ثبت‌نام فقط از /api/reg_file.php (با کنترل دسترسی) در دسترس‌اند؛ مسیر واقعی فایل هرگز به کلاینت نمی‌رود
             $it['answers'] = array_map(fn($a) => is_reg_file_ref($a['answer'])
-                ? ['label' => $a['label'], 'value' => '', 'is_file' => true, 'url' => '/api/reg_file.php?id=' . (int)$r['id'] . '&a=' . (int)$a['id']]
+                ? ['label' => $a['label'], 'value' => '', 'is_file' => true, 'url' => app_base() . '/api/reg_file.php?id=' . (int)$r['id'] . '&a=' . (int)$a['id']]
                 : ['label' => $a['label'], 'value' => $a['answer'], 'is_file' => false, 'url' => null], $ans->fetchAll());
-            $it['photo'] = $r['photo'] ? '/api/reg_file.php?id=' . (int)$r['id'] : null;
+            $it['photo'] = $r['photo'] ? app_base() . '/api/reg_file.php?id=' . (int)$r['id'] : null;
             $showNote = $v['type'] !== 'self' || (int)$r['note_visible'] === 1;
             $it['note'] = $showNote && $r['review_note'] ? $r['review_note'] : null;
             if ($v['type'] !== 'self') {
                 $it['note_visible'] = (int)$r['note_visible'];
             }
         } else {
-            $it['photo'] = $r['photo'] ? '/api/reg_file.php?id=' . (int)$r['id'] : null;
+            $it['photo'] = $r['photo'] ? app_base() . '/api/reg_file.php?id=' . (int)$r['id'] : null;
         }
         $items[] = $it;
     }
@@ -442,12 +442,12 @@ function pf_documents(PDO $pdo, int $mid, array $v): array
                 'url' => $url, 'visibility' => 'staff', 'visibility_label' => PF_LEVELS['staff'], 'created_at' => $x['created_at'], 'reg_id' => (int)$x['id'], 'removable' => false];
         };
         if ($x['photo']) {
-            $reg($x['photo'], 'عکس ثبت‌نام — ' . $x['camp'], '/api/reg_file.php?id=' . (int)$x['id']);
+            $reg($x['photo'], 'عکس ثبت‌نام — ' . $x['camp'], app_base() . '/api/reg_file.php?id=' . (int)$x['id']);
         }
         $fa->execute([$x['id']]);
         foreach ($fa->fetchAll() as $f) {
             if (is_reg_file_ref($f['answer'])) {
-                $reg($f['answer'], $f['field_label'] . ' — ' . $x['camp'], '/api/reg_file.php?id=' . (int)$x['id'] . '&a=' . (int)$f['id']);
+                $reg($f['answer'], $f['field_label'] . ' — ' . $x['camp'], app_base() . '/api/reg_file.php?id=' . (int)$x['id'] . '&a=' . (int)$f['id']);
             }
         }
     }

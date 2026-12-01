@@ -15,6 +15,43 @@ function is_https(): bool
         || strtolower((string)($s['REQUEST_SCHEME'] ?? '')) === 'https';
 }
 
+/** مسیر نصب پروژه نسبت به ریشه‌ی دامنه: '' برای ریشه‌ی دامنه، '/royesh' برای http://localhost/royesh */
+function app_base(): string
+{
+    static $b = null;
+    if ($b === null) {
+        $sn = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+        $b  = preg_replace('#/backend/.*$#', '', $sn);
+        $b  = ($b === $sn) ? '' : rtrim((string)$b, '/');
+    }
+    return $b;
+}
+
+/** آدرس سایت بدون اسلش انتهایی: مقدار config.php، و اگر خالی بود از همین درخواست (دامنه + مسیر نصب) */
+function site_url(): string
+{
+    global $CFG;
+    $u = trim((string)($CFG['site_url'] ?? ''));
+    if ($u !== '') {
+        return rtrim($u, '/');
+    }
+    return (is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . app_base();
+}
+
+/** حالت دمو (نمایشی): از تنظیم demo_mode در پنل ← تنظیمات سایت. خطای دیتابیس = خاموش */
+function demo_mode(): bool
+{
+    static $on = null;
+    if ($on === null) {
+        try {
+            $on = db()->query("SELECT v FROM settings WHERE k='demo_mode'")->fetchColumn() === '1';
+        } catch (Throwable $e) {
+            $on = false;
+        }
+    }
+    return $on;
+}
+
 /** پاسخ JSON استاندارد و پایان اجرا: {success, message, data} */
 function out(bool $ok, string $msg = '', $data = null, int $code = 200): void
 {

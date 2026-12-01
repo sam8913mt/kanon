@@ -3,13 +3,16 @@
 1. محتوای این زیپ را مستقیم داخل `public_html` (ریشه‌ی دامنه) استخراج کنید؛ طوری که `.htaccess` کنار پوشه‌های `frontend` و `backend` باشد.
 2. در cPanel ← MySQL Databases: یک دیتابیس و یک کاربر بسازید و کاربر را با همه‌ی دسترسی‌ها به دیتابیس وصل کنید.
 3. در phpMyAdmin دیتابیس را انتخاب و `database/royesh-all.sql` را Import کنید. (بعد از Import پوشه‌ی `database` را از هاست حذف کنید.)
-4. فایل `backend/config/config.php` را ویرایش کنید:
+4. ساده‌ترین راه: `https://دامنه/install.php` را باز کنید؛ دیتابیس، ادمین و config را خودش تنظیم می‌کند و بعد خودش را حذف می‌کند (اگر حذف نشد دستی پاکش کنید). یا دستی فایل `backend/config/config.php` را ویرایش کنید:
    - `db`: نام دیتابیس، کاربر و رمز
    - `site_url`: آدرس دامنه (پیش‌فرض https://nokhbeparvari.ir)
-   - `admin.password_hash`: خروجی `php -r "echo password_hash('رمز-دلخواه', PASSWORD_DEFAULT);"`
+   - `admin.password_hash`: ساده‌تر با دستور `php tools/set-admin-password.php` در ترمینال cPanel (یا دستی: `php -r "echo password_hash('رمز-دلخواه', PASSWORD_DEFAULT);"`)
 5. دسترسی نوشتن (۷۵۵) برای `uploads` و `backend/storage`.
 6. PHP نسخه‌ی ۸.x و ماژول‌های mod_rewrite و PDO MySQL فعال باشد. SSL (AutoSSL) را فعال کنید؛ .htaccess به https هدایت می‌کند.
 7. اگر دامنه چیز دیگری است، بخش «0» فایل `.htaccess` (هدایت nokhbeparvari.ir) را با دامنه‌ی خودتان عوض کنید.
+
+## نصب در زیرپوشه
+از نسخه‌ی ۳.۵.۵ پروژه داخل زیرپوشه‌ی دامنه (مثل `public_html/royesh`) هم کار می‌کند و آدرس‌ها خودکار تنظیم می‌شوند؛ فقط `site_url` را `https://دامنه/royesh` بگذارید (یا خالی برای تشخیص خودکار).
 
 ## نصب به‌عنوان برنامه (PWA)
 - سایت باید با **HTTPS** باز شود (SSL فعال باشد).

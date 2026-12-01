@@ -17,11 +17,11 @@ VIEWS.registrations = async () => {
   const qstr = () => `registrations.php?camp=${encodeURIComponent($('#fc').value)}&status=${$('#fs').value}&q=${encodeURIComponent($('#fq').value)}&af=${encodeURIComponent($('#fl').value)}&av=${encodeURIComponent($('#fv').value)}`;
   let rows = [];
   const load = async () => {
-    $('#ex1').href = '/api/' + qstr() + '&export=csv'; $('#ex2').href = '/api/' + qstr() + '&export=xlsx'; $('#ex3').href = '/api/' + qstr() + '&export=print';
+    $('#ex1').href = CFG.API + '/' + qstr() + '&export=csv'; $('#ex2').href = CFG.API + '/' + qstr() + '&export=xlsx'; $('#ex3').href = CFG.API + '/' + qstr() + '&export=print';
     rows = (await call(qstr())).data || [];
     $('#rt').innerHTML = `<table><tr><th><input type="checkbox" id="sa" aria-label="انتخاب همه"></th><th>عکس</th><th>شناسه</th><th>اردو</th><th>کد ملی</th><th>تاریخ</th><th>وضعیت</th><th></th></tr>${rows.map(x => `<tr>
       <td><input type="checkbox" class="rc" value="${x.id}" aria-label="انتخاب"></td>
-      <td>${x.has_photo ? `<img src="/api/reg_file.php?id=${x.id}" width="48" height="48" style="object-fit:cover;border-radius:8px" alt="عکس دانش‌آموز" loading="lazy">` : '—'}</td>
+      <td>${x.has_photo ? `<img src="${CFG.API}/reg_file.php?id=${x.id}" width="48" height="48" style="object-fit:cover;border-radius:8px" alt="عکس دانش‌آموز" loading="lazy">` : '—'}</td>
       <td>${x.id}</td><td>${esc(x.camp)}</td><td dir="ltr">${esc(x.national_id)}</td><td>${esc(jd(x.created_at, true))}</td>
       <td><select data-id="${x.id}" aria-label="وضعیت">${regOptions(x.status)}</select></td>
       <td><button class="btn alt sm" data-view="${x.id}">مشاهده</button></td></tr>`).join('') || '<tr><td colspan="8">ثبت‌نامی یافت نشد.</td></tr>'}</table>`;
@@ -47,14 +47,14 @@ VIEWS.registrations = async () => {
 function regDetail(x, back) {
   const draw = () => {
     $('#c').innerHTML = `<div class="card detail"><div class="bd"><div class="row"><button class="btn alt sm" id="bk">← بازگشت</button><b>ثبت‌نام #${x.id} — ${esc(x.camp)}</b></div>
-      <div class="rd">${x.has_photo ? `<a href="/api/reg_file.php?id=${x.id}" target="_blank" rel="noopener"><img class="rphoto" src="/api/reg_file.php?id=${x.id}" alt="عکس دانش‌آموز"></a>` : '<div class="rphoto none">بدون عکس</div>'}
+      <div class="rd">${x.has_photo ? `<a href="${CFG.API}/reg_file.php?id=${x.id}" target="_blank" rel="noopener"><img class="rphoto" src="${CFG.API}/reg_file.php?id=${x.id}" alt="عکس دانش‌آموز"></a>` : '<div class="rphoto none">بدون عکس</div>'}
       <div><table><tr><th>کد ملی</th><td dir="ltr">${esc(x.national_id)}</td></tr><tr><th>تاریخ ثبت</th><td>${esc(jd(x.created_at, true))}</td></tr>
         <tr><th>نوع ثبت‌نام</th><td>${x.member_id ? 'عضو (دارای حساب)' : 'مهمان (بدون حساب)'}${x.tracking_code ? ` — کد پیگیری: <b dir="ltr">${esc(x.tracking_code)}</b>` : ''}</td></tr>
         <tr><th>وضعیت</th><td><select id="st">${regOptions(x.status)}</select></td></tr>
         <tr><th>حضور</th><td><select id="at">${[['unknown', 'نامشخص'], ['attended', 'شرکت کرده'], ['absent', 'غایب']].map(([k, l]) => `<option value="${k}"${k === x.attendance ? ' selected' : ''}>${l}</option>`).join('')}</select></td></tr>
         <tr><th>توضیحات مدیر</th><td><textarea id="nt" rows="2" maxlength="2000">${esc(x.review_note || '')}</textarea><label class="op"><input type="checkbox" id="nv"${+x.note_visible ? ' checked' : ''}> نمایش به کاربر</label> <button class="btn alt sm" id="ns" type="button">ذخیره‌ی توضیحات</button></td></tr>
         ${x.member_id && A.areas.includes('profiles') ? `<tr><th>پروفایل</th><td><a href="#profiles/${+x.member_id}">مشاهده‌ی پروفایل کاربر</a></td></tr>` : ''}
-        ${Object.entries(x.answers).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${x.files && x.files[k] ? `<a href="/api/reg_file.php?id=${x.id}&a=${+x.files[k]}" target="_blank" rel="noopener">مشاهده‌ی فایل</a>` : esc(v)}</td></tr>`).join('')}</table>
+        ${Object.entries(x.answers).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${x.files && x.files[k] ? `<a href="${CFG.API}/reg_file.php?id=${x.id}&a=${+x.files[k]}" target="_blank" rel="noopener">مشاهده‌ی فایل</a>` : esc(v)}</td></tr>`).join('')}</table>
         <div class="row"><button class="btn" id="ed">ویرایش پاسخ‌ها</button>${isAdmin() ? '<button class="btn alt" id="dl">حذف ثبت‌نام</button>' : ''}</div></div></div></div></div>`;
     $('#bk').onclick = () => VIEWS.registrations();
     $('#st').onchange = async e => { if (report(await call('registrations.php', { id: x.id, status: e.target.value }))) x.status = e.target.value; };

@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       <div class="pv-acts"><a class="btn sm" href="${E(U.profile())}">مشاهده‌ی پروفایل کامل</a><button class="btn alt sm" id="lo" type="button">خروج</button></div></div>
     ${(() => { const [a, b] = String(d.completeness).split('/').map(Number); return b && a < b ? `<div class="pv-warn" role="status">پروفایل شما کامل نیست (${E(d.completeness)}). <a href="${E(U.completeProfile())}">تکمیل پروفایل</a></div>` : ''; })()}
     <div class="pv-stats">${S.map(([k, l]) => `<div class="pv-stat"><b>${(+st[k]).toLocaleString('fa-IR')}</b><span>${l}</span></div>`).join('')}</div>
-    <div class="db-short"><a href="${E(U.profile())}">پروفایل من</a><a href="${E(U.camps())}">اردوها</a><a href="${E(P('camps'))}">ثبت‌نام‌های من</a><a href="${E(P('notifications'))}">اعلان‌ها</a>${m.member.panel ? '<a href="/admin/">پنل مدیریت</a>' : ''}</div>
+    <div class="db-short"><a href="${E(U.profile())}">پروفایل من</a><a href="${E(U.camps())}">اردوها</a><a href="${E(P('camps'))}">ثبت‌نام‌های من</a><a href="${E(P('notifications'))}">اعلان‌ها</a>${m.member.panel ? '<a href="' + CFG.BASE + '/admin">پنل مدیریت</a>' : ''}</div>
     <div class="db-grid">
       ${card('اردوهای آینده', [P('camps'), 'همه'], up || empty('اردوی پیش‌رویی ندارید'))}
       ${card('ثبت‌نام‌های اخیر', [P('camps'), 'همه'], regs || empty('هنوز ثبت‌نامی ندارید'))}

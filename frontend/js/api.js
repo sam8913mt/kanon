@@ -12,7 +12,7 @@ const qs = k => {
   const v = new URLSearchParams(location.search).get(k);
   if (v) return v;
   if (k === 'slug' || k === 'camp') {
-    const m = location.pathname.match(/^\/(camp|album|news|page)\/([^\/]+)/);
+    const m = (CFG.BASE && location.pathname.indexOf(CFG.BASE + '/') === 0 ? location.pathname.slice(CFG.BASE.length) : location.pathname).match(/^\/(camp|album|news|page)\/([^\/]+)/);
     if (m && (k === 'camp' ? m[1] === 'camp' : true)) { try { return decodeURIComponent(m[2]); } catch (e) { return m[2]; } }
   }
   return null;
@@ -20,31 +20,32 @@ const qs = k => {
 const byId = id => document.getElementById(id);
 
 // مسیرها: در Production مطلق (کار با آدرس‌های تو در تو)، در Demo نسبی (اجرا از فایل)
-const UP = CFG.DEMO_MODE ? 'uploads/' : '/uploads/';
-const ASSET = CFG.DEMO_MODE ? 'assets/' : '/assets/';
+const UP = CFG.DEMO_MODE ? 'uploads/' : CFG.BASE + '/uploads/';
+const ASSET = CFG.DEMO_MODE ? 'assets/' : CFG.BASE + '/assets/';
 /** مسیر فایل آپلودشده → آدرس قابل نمایش (آدرس کامل و data: دست‌نخورده می‌ماند) */
-const upl = p => !p ? '' : (/^(https?:|data:|\/)/.test(p) ? p : UP + p);
+const upl = p => !p ? '' : (/^(https?:|data:)/.test(p) ? p : /^\//.test(p) ? abs(p) : UP + p);
 
 /** آدرس‌های تمیز در Production (نیازمند .htaccess)؛ در Demo همان فایل‌های .html */
 const U = {
-  home: () => CFG.DEMO_MODE ? 'index.html' : '/',
-  camps: () => CFG.DEMO_MODE ? 'camps.html' : '/camps',
-  signup: () => CFG.DEMO_MODE ? 'signup.html' : '/signup',
-  profile: () => CFG.DEMO_MODE ? 'profile.html' : '/profile',
-  completeProfile: () => '/complete-profile',
-  dashboard: () => CFG.DEMO_MODE ? 'dashboard.html' : '/dashboard',
-  camp: s => CFG.DEMO_MODE ? 'camp.html?slug=' + encodeURIComponent(s) : '/camp/' + encodeURIComponent(s),
-  reg: s => CFG.DEMO_MODE ? 'register.html?camp=' + encodeURIComponent(s) : '/camp/' + encodeURIComponent(s) + '/register',
-  pay: () => CFG.DEMO_MODE ? 'pay.html' : '/pay',
-  regDone: s => CFG.DEMO_MODE ? 'register-success.html' : '/camp/' + encodeURIComponent(s) + '/register/success',
-  album: s => CFG.DEMO_MODE ? 'album.html?slug=' + encodeURIComponent(s) : '/album/' + encodeURIComponent(s),
-  news: s => CFG.DEMO_MODE ? 'article.html?slug=' + encodeURIComponent(s) : '/news/' + encodeURIComponent(s),
-  page: s => CFG.DEMO_MODE ? 'page.html?slug=' + encodeURIComponent(s) : '/page/' + encodeURIComponent(s),
+  home: () => CFG.DEMO_MODE ? 'index.html' : CFG.BASE + '/',
+  camps: () => CFG.DEMO_MODE ? 'camps.html' : CFG.BASE + '/camps',
+  signup: () => CFG.DEMO_MODE ? 'signup.html' : CFG.BASE + '/signup',
+  profile: () => CFG.DEMO_MODE ? 'profile.html' : CFG.BASE + '/profile',
+  completeProfile: () => CFG.BASE + '/complete-profile',
+  dashboard: () => CFG.DEMO_MODE ? 'dashboard.html' : CFG.BASE + '/dashboard',
+  camp: s => CFG.DEMO_MODE ? 'camp.html?slug=' + encodeURIComponent(s) : CFG.BASE + '/camp/' + encodeURIComponent(s),
+  reg: s => CFG.DEMO_MODE ? 'register.html?camp=' + encodeURIComponent(s) : CFG.BASE + '/camp/' + encodeURIComponent(s) + '/register',
+  pay: () => CFG.DEMO_MODE ? 'pay.html' : CFG.BASE + '/pay',
+  regDone: s => CFG.DEMO_MODE ? 'register-success.html' : CFG.BASE + '/camp/' + encodeURIComponent(s) + '/register/success',
+  album: s => CFG.DEMO_MODE ? 'album.html?slug=' + encodeURIComponent(s) : CFG.BASE + '/album/' + encodeURIComponent(s),
+  news: s => CFG.DEMO_MODE ? 'article.html?slug=' + encodeURIComponent(s) : CFG.BASE + '/news/' + encodeURIComponent(s),
+  page: s => CFG.DEMO_MODE ? 'page.html?slug=' + encodeURIComponent(s) : CFG.BASE + '/page/' + encodeURIComponent(s),
   /** لینک منوی ذخیره‌شده در دیتابیس (مثل /camps یا camps.html) */
   nav(l) {
     l = String(l || '');
-    if (/^(https?:|\/|#|mailto:|tel:)/i.test(l)) return safeUrl(l);
-    return CFG.DEMO_MODE ? safeUrl(l) : '/' + l.replace(/\.html$/, '').replace(/^index$/, '');
+    if (/^(https?:|\/\/|#|mailto:|tel:)/i.test(l)) return safeUrl(l);
+    if (/^\//.test(l)) return abs(safeUrl(l));
+    return CFG.DEMO_MODE ? safeUrl(l) : CFG.BASE + '/' + l.replace(/\.html$/, '').replace(/^index$/, '');
   },
 };
 

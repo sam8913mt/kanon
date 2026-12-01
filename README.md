@@ -3,9 +3,10 @@
 وب‌سایت و پنل مدیریت کانون — PHP 8 + MySQL + JavaScript خالص (بدون وابستگی ساخت).
 
 ## راه‌اندازی
-1. `backend/config/config.example.php` را به `config.php` کپی و دیتابیس، `site_url` و `admin.password_hash` را پر کنید (فایل config در گیت نادیده گرفته می‌شود).
+راه سریع: `install.php` را در مرورگر باز کنید (دیتابیس + ادمین + config)؛ بعد از نصب پاک می‌شود. روش دستی:
+1. `backend/config/config.example.php` را به `config.php` کپی و دیتابیس و `site_url` را پر کنید (فایل config در گیت نادیده گرفته می‌شود). گذرواژه‌ی ادمین: `php tools/set-admin-password.php`
 2. `database/royesh-all.sql` را در MySQL Import کنید.
-3. پوشه‌ی پروژه را روی Apache (mod_rewrite) بگذارید؛ `uploads` و `backend/storage` قابل‌نوشتن باشند.
+3. پوشه‌ی پروژه را روی Apache (mod_rewrite) بگذارید (ریشه‌ی دامنه یا زیرپوشه‌ای مثل `/royesh`، هر دو پشتیبانی می‌شوند)؛ `uploads` و `backend/storage` قابل‌نوشتن باشند.
 4. راهنمای کامل: `DEPLOY.md` (هاست) · تغییرات: `CHANGELOG.md`.
 
 هرگز `config.php`، رمزها یا کلید API پیامک را commit نکنید.

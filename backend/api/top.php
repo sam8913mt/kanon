@@ -36,7 +36,7 @@ foreach ($rows as $r) {
         $by[$x['body']][] = $x['title'];
     }
     $out[] = ['name' => trim($r['first_name'] . ' ' . $r['last_name']),
-        'avatar' => $r['avatar_doc_id'] ? '/api/top.php?avatar=' . (int)$r['avatar_doc_id'] : '',
+        'avatar' => $r['avatar_doc_id'] ? app_base() . '/api/top.php?avatar=' . (int)$r['avatar_doc_id'] : '',
         'kanoon' => implode('، ', $by['kanoon']), 'heyat' => implode('، ', $by['heyat']), 'rank' => (string)($r['member_rank'] ?? '')];
 }
 out(true, '', $out);

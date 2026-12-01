@@ -33,6 +33,10 @@ function sms_otp_hash(array $s, string $mobile, string $code): string
 /** ارسال با کاوه‌نگار. true = پذیرفته شد؛ در غیر این صورت $err پر می‌شود */
 function sms_send(array $s, array $to, string $text, ?string &$err = null): bool
 {
+    if (demo_mode()) {
+        $err = 'حالت دمو روشن است؛ ارسال پیامک غیرفعال است';
+        return false;
+    }
     if (!sms_ready($s)) {
         $err = 'کلید API تنظیم نشده است';
         return false;

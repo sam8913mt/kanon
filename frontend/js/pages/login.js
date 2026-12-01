@@ -11,6 +11,6 @@ document.addEventListener('DOMContentLoaded', () => {
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': t.csrf },
       body: JSON.stringify({ username: byId('u').value, password: byId('p').value }),
     });
-    if (r.success) location.href = '/admin/'; else e.textContent = r.message;
+    if (r.success) location.href = CFG.BASE + '/admin'; else e.textContent = r.message;
   };
 });

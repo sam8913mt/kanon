@@ -10,6 +10,7 @@ function start_secure_session(array $cfg): void
     ini_set('session.use_only_cookies', '1');
     session_set_cookie_params([
         'lifetime' => $cfg['session']['lifetime'],
+        'path'     => app_base() . '/',
         'httponly' => true,
         'secure'   => is_https(),
         'samesite' => 'Lax',

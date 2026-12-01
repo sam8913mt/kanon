@@ -12,10 +12,10 @@ const MEDIA_ACCEPT = 'image/jpeg,image/png,image/webp,video/mp4,video/webm,.pdf,
 const MEDIA_ICON = { video: '🎬', document: '📄', file: '📦' };
 /** پیش‌نمایش یک رسانه بر اساس نوع (تصویر = تصویر؛ ویدئو/سند/فایل = آیکن با نام قابل فهم) */
 const mediaThumb = (m, px = 56) => m.type === 'image'
-  ? `<img src="/uploads/${esc(m.path)}" width="${px}" height="${px}" style="object-fit:cover;border-radius:6px" loading="lazy" alt="${esc(m.title || 'تصویر')}">`
+  ? `<img src="${CFG.BASE}/uploads/${esc(m.path)}" width="${px}" height="${px}" style="object-fit:cover;border-radius:6px" loading="lazy" alt="${esc(m.title || 'تصویر')}">`
   : `<span role="img" aria-label="${esc(m.title || m.type)}" style="display:inline-flex;align-items:center;justify-content:center;width:${px}px;height:${px}px;font-size:${Math.round(px / 2)}px;background:var(--bg2,#eef);border-radius:6px">${MEDIA_ICON[m.type] || '📎'}</span>`;
 /** آدرس قابل باز کردن یک رسانه (فایل آپلودی، آدرس مستقیم یا لینک ویدئوی خارجی) */
-const mediaHref = m => m.path ? (/^https?:/.test(m.path) ? m.path : '/uploads/' + m.path) : (m.url || '#');
+const mediaHref = m => m.path ? (/^https?:/.test(m.path) ? m.path : CFG.BASE + '/uploads/' + m.path) : (m.url || '#');
 
 /** فراخوانی JSON (GET بدون body، POST با body) */
 async function call(path, body) {
@@ -25,15 +25,15 @@ async function call(path, body) {
     o.headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': A.csrf };
     o.body = JSON.stringify(body);
   }
-  const r = await fetch('/api/' + path, o);
-  if (r.status === 401) location.href = '/login';
+  const r = await fetch(CFG.API + '/' + path, o);
+  if (r.status === 401) location.href = CFG.BASE + '/login';
   try { return await r.json(); } catch (e) { return { success: false, message: 'پاسخ نامعتبر از سرور' }; }
 }
 
 /** آپلود چندبخشی (multipart) */
 async function upload(path, fd) {
-  const r = await fetch('/api/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': A.csrf }, body: fd });
-  if (r.status === 401) location.href = '/login';
+  const r = await fetch(CFG.API + '/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': A.csrf }, body: fd });
+  if (r.status === 401) location.href = CFG.BASE + '/login';
   try { return await r.json(); } catch (e) { return { success: false, message: 'پاسخ نامعتبر؛ احتمالاً حجم فایل از محدودیت PHP بیشتر است' }; }
 }
 
@@ -102,7 +102,7 @@ async function pickImage(input) {
   const o = document.createElement('div');
   o.className = 'modal';
   o.innerHTML = `<div class="card box" role="dialog" aria-modal="true" aria-label="انتخاب تصویر"><button class="btn alt sm" data-x>بستن</button>
-    <div class="pgrid">${imgs.map(m => `<button type="button" class="tile" data-p="${esc(m.path)}"><img loading="lazy" src="/uploads/${esc(m.path)}" alt="${esc(m.title)}"></button>`).join('') || '<p>ابتدا از «مدیریت فایل‌ها» تصویر آپلود کنید.</p>'}</div></div>`;
+    <div class="pgrid">${imgs.map(m => `<button type="button" class="tile" data-p="${esc(m.path)}"><img loading="lazy" src="${CFG.BASE}/uploads/${esc(m.path)}" alt="${esc(m.title)}"></button>`).join('') || '<p>ابتدا از «مدیریت فایل‌ها» تصویر آپلود کنید.</p>'}</div></div>`;
   o.onclick = e => {
     const p = e.target.closest('[data-p]');
     if (p) { input.value = p.dataset.p; input.dispatchEvent(new Event('input')); o.remove(); }

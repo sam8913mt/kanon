@@ -4,6 +4,7 @@
 Options -Indexes
 AddType font/woff .woff
 AddType application/manifest+json .webmanifest
+# صفحه‌ی ۴۰۴ سفارشی. مسیر باید از ریشه‌ی دامنه باشد؛ اگر پروژه در زیرپوشه است (مثل /royesh) آن را /royesh/frontend/404.html کنید.
 ErrorDocument 404 /frontend/404.html
 
 # ---------- هدرهای امنیتی ----------
@@ -13,7 +14,7 @@ ErrorDocument 404 /frontend/404.html
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
   # CSP صفحات سایت و پنل (API مستثنی است). اگر پس از افزودن ویجت خارجی چیزی بلاک شد، همین خط را موقتاً کامنت کنید.
-  <If "%{REQUEST_URI} !~ m#^/api/#">
+  <If "%{REQUEST_URI} !~ m#/api/#">
     Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; media-src 'self' https:; frame-src https://www.aparat.com https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
   </If>
 </IfModule>
@@ -40,6 +41,8 @@ ErrorDocument 404 /frontend/404.html
 </FilesMatch>
 
 RewriteEngine On
+# نصب در زیرپوشه (مثل http://localhost/royesh) بدون هیچ تنظیم اضافه کار می‌کند. فقط اگر Apache مسیر را اشتباه تشخیص داد، خط زیر را فعال کنید:
+# RewriteBase /royesh/
 
 # 0) دامنه‌ی اصلی: حذف www و اجبار https (بعد از فعال‌شدن SSL/AutoSSL در cPanel)
 RewriteCond %{HTTP_HOST} ^www\.nokhbeparvari\.ir$ [NC]
@@ -50,13 +53,13 @@ RewriteCond %{HTTP:X-Forwarded-Proto} !=https [NC]
 RewriteCond %{HTTP:CF-Visitor} !"https" [NC]
 RewriteRule ^ https://nokhbeparvari.ir%{REQUEST_URI} [R=301,L]
 
-# 1) حذف پسوند .html از آدرس (۳۰۱؛ query حفظ می‌شود)
-RewriteCond %{REQUEST_URI} !^/admin/
+# 1) حذف پسوند .html از آدرس (۳۰۱؛ query حفظ می‌شود). آدرس مقصد نسبی است، پس در زیرپوشه هم درست کار می‌کند
+RewriteCond %{REQUEST_URI} !/admin/
 RewriteCond %{THE_REQUEST} \s/+(?:[^\s?]*/)?([a-z0-9\-]+)\.html[\s?]
-RewriteRule ^ /%1 [R=301,L]
+RewriteRule ^ %1 [R=301,L]
 
 # 2) جلوگیری از دسترسی مستقیم به /frontend/ (محتوای تکراری)
-RewriteCond %{THE_REQUEST} \s/+frontend/
+RewriteCond %{THE_REQUEST} \s/+(?:[^\s?]*/)?frontend/
 RewriteRule ^ - [F]
 
 # 3) API، robots و sitemap پویا
@@ -64,12 +67,15 @@ RewriteRule ^api/(.+)\.php$ backend/api/$1.php [END]
 RewriteRule ^robots\.txt$ backend/api/robots.php [END]
 RewriteRule ^sitemap\.xml$ backend/api/sitemap.php [END]
 RewriteRule ^sw\.js$ frontend/sw.js [END]
-RewriteRule ^manifest\.webmanifest$ frontend/manifest.webmanifest [END]
+RewriteRule ^(?:.+/)?manifest\.webmanifest$ frontend/manifest.webmanifest [END]
+# config.js از PHP داده می‌شود تا مسیر نصب (BASE) به frontend برسد؛ در هر عمقی از آدرس
+RewriteRule ^(?:.+/)?js/config\.js$ backend/api/config_js.php [END]
 
 # 4) مسیرهای خصوصی
-RewriteRule ^(backend|database|docs)/ - [F]
+RewriteRule ^(backend|database|docs|tools)/ - [F]
 
 # 5) صفحه‌ها (آدرس تمیز)
+RewriteRule ^admin/$ admin [R=301,L]
 RewriteRule ^admin/?$ frontend/admin/index.html [END]
 RewriteRule ^admin/(.+)$ frontend/admin/$1 [END]
 RewriteRule ^$ frontend/index.html [END]
@@ -85,5 +91,7 @@ RewriteRule ^(?:.+/)?(css|js|data|assets|fonts)/(.*)$ frontend/$1/$2 [END]
 RewriteRule ^(?:.+/)uploads/(.*)$ uploads/$1 [END]
 
 # 7) صفحات ساده: /camps /albums /news /contact /channels /about /login ...
-RewriteCond %{DOCUMENT_ROOT}/frontend/$1.html -f
+#    وجود فایل را کنار همین .htaccess بررسی می‌کنیم (نه ریشه‌ی دامنه)، تا در زیرپوشه هم کار کند
+RewriteCond %{REQUEST_FILENAME} ^(.*)/([a-z0-9\-]+)/?$
+RewriteCond %1/frontend/%2.html -f
 RewriteRule ^([a-z0-9\-]+)/?$ frontend/$1.html [END]

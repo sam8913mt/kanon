@@ -32,7 +32,7 @@ VIEWS.profiles = async (page = 1) => {
   const r = await call(qs());
   if (!r.success) { $('#pl').innerHTML = `<p class="err">${esc(r.message)}</p>`; return; }
   const d = r.data, fa = n => (+n).toLocaleString('fa-IR');
-  const av = x => x.avatar_id ? `<img src="/api/profile/file.php?id=${x.avatar_id}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">` : '<span class="pv-av" style="width:36px;height:36px;font-size:15px">' + esc((x.first_name || '؟').slice(0, 1)) + '</span>';
+  const av = x => x.avatar_id ? `<img src="${CFG.API}/profile/file.php?id=${x.avatar_id}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">` : '<span class="pv-av" style="width:36px;height:36px;font-size:15px">' + esc((x.first_name || '؟').slice(0, 1)) + '</span>';
   const dt = s => esc(PV.pd(s));
   const cols = ed ? ['عکس', 'نام', 'نام خانوادگی', 'کد ملی', 'موبایل', 'مدرسه', 'پایه', 'رشته', 'محله', 'وضعیت', 'نقش', 'عضویت']
     : ['عکس', 'نام', 'نام خانوادگی', 'کد ملی', 'موبایل', 'ایمیل', 'مدرسه', 'پایه', 'رشته', 'محله', 'وضعیت', 'نقش', 'عضویت', 'آخرین ورود', 'آخرین فعالیت', 'مسئولیت'];
@@ -75,7 +75,7 @@ VIEWS.__profile = async (id, tab, body) => {
   PV.mount($('#pvr'), {
     mode: admin ? 'admin' : 'editor', tab: tab || '', openAdd: admin && tab === 'responsibilities' && ['kanoon', 'heyat'].includes(body) ? body : '',
     get: (section, params) => call(`profile/user.php?id=${id}&section=${section}${params ? '&' + new URLSearchParams(params) : ''}`),
-    act, fileUrl: fid => '/api/profile/file.php?id=' + fid, upl: p => '/uploads/' + p, campUrl: slug => '/camp/' + encodeURIComponent(slug),
+    act, fileUrl: fid => CFG.API + '/profile/file.php?id=' + fid, upl: p => CFG.BASE + '/uploads/' + p, campUrl: slug => CFG.BASE + '/camp/' + encodeURIComponent(slug),
   });
 };
 
@@ -85,7 +85,7 @@ VIEWS.__top = async (q = '') => {
   const r = await call('profile/top.php?q=' + encodeURIComponent(q));
   if (!r.success) { $('#c').innerHTML = `<p class="err">${esc(r.message)}</p>`; return; }
   const { top, candidates } = r.data;
-  const av = x => x.avatar_id ? `<img src="/api/profile/file.php?id=${x.avatar_id}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">` : '<span class="pv-av" style="width:36px;height:36px;font-size:15px">' + esc((x.name || '؟').slice(0, 1)) + '</span>';
+  const av = x => x.avatar_id ? `<img src="${CFG.API}/profile/file.php?id=${x.avatar_id}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">` : '<span class="pv-av" style="width:36px;height:36px;font-size:15px">' + esc((x.name || '؟').slice(0, 1)) + '</span>';
   const info = x => `<div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="hint">هیئت: ${esc(x.heyat) || '—'} · مرتبه: ${esc(x.kanoon) || '—'}</div></div>`;
   $('#c').innerHTML = `<p><a class="btn alt sm" href="#profiles">← بازگشت به فهرست</a></p>
     <h3>افراد برتر نمایش‌داده‌شده در صفحه‌ی اصلی</h3>

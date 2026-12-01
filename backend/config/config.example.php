@@ -2,12 +2,13 @@
 /**
  * تنظیمات پروژه — این فایل از وب قابل دسترس نیست (backend/config/.htaccess).
  * نسخه‌ی آماده‌ی هاست (cPanel): قبل از استفاده، سه مقدار «دیتابیس»، «site_url» و «admin» را پر کنید.
+ * هش ادمین: php tools/set-admin-password.php
  */
 return [
     // پایگاه‌داده MySQL — در cPanel نام دیتابیس و کاربر معمولاً با پیشوند حساب شروع می‌شود (مثل cpuser_royesh)
     'db' => ['host' => 'localhost', 'name' => 'CPANELUSER_royesh', 'user' => 'CPANELUSER_royesh', 'pass' => 'CHANGE_ME_DB_PASSWORD'],
 
-    // آدرس سایت بدون اسلش انتهایی (برای sitemap، canonical و ...)
+    // آدرس سایت بدون اسلش انتهایی (برای sitemap، canonical و ...). اگر پروژه در زیرپوشه است: https://دامنه/royesh ؛ خالی = تشخیص خودکار از درخواست
     'site_url' => 'https://nokhbeparvari.ir',
 
     // در Production حتماً false باشد (خطاها فقط در backend/storage/error.log ثبت می‌شوند)

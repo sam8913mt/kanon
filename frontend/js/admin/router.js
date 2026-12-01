@@ -8,7 +8,7 @@ async function boot() {
     const ok = items.filter(n => A.areas.includes(n[2]));
     return ok.length ? `<div class="grp">${title}</div>` + ok.map(n => `<a href="#${n[0]}" data-k="${n[0]}">${n[1]}</a>`).join('') : '';
   }).join('') + '<div class="grp"></div><a href="#" id="out">خروج</a>';
-  $('#out').onclick = async e => { e.preventDefault(); await call('logout.php', {}); location.href = '/login'; };
+  $('#out').onclick = async e => { e.preventDefault(); await call('logout.php', {}); location.href = CFG.BASE + '/login'; };
   route();
 }
 

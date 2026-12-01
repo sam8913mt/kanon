@@ -169,7 +169,7 @@
 
     function headActs() {
       const h = S.main.header, b = (a, l, c = 'alt') => `<button class="btn ${c} sm" data-h="${a}" type="button">${l}</button>`;
-      if (self) return `<a class="btn alt sm" href="${E(o.summaryUrl || '/dashboard')}">خلاصه‌ی وضعیت</a>` + b('avatar', 'تغییر عکس') + (h.avatar_id ? b('rmavatar', 'حذف عکس') : '') + b('edit', 'ویرایش اطلاعات', '');
+      if (self) return `<a class="btn alt sm" href="${E(o.summaryUrl || abs('/dashboard'))}">خلاصه‌ی وضعیت</a>` + b('avatar', 'تغییر عکس') + (h.avatar_id ? b('rmavatar', 'حذف عکس') : '') + b('edit', 'ویرایش اطلاعات', '');
       if (visitor) return b('rank', 'ثبت/تغییر مرتبه', '') + b('staff', 'حساب پنل');
       if (!admin) return '';
       return b('rank', 'مرتبه') + b('edit', 'ویرایش', '') + b('avatar', 'عکس') + b('message', 'ارسال پیام') + b('status', h.status === 'suspended' ? 'فعال‌سازی حساب' : 'تعلیق حساب') +

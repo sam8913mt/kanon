@@ -1,7 +1,8 @@
 /** pwa.js — ثبت Service Worker و دکمه‌ی «نصب برنامه» (اندروید/کروم) + راهنمای iOS */
 (() => {
   const demo = !!(window.CFG && CFG.DEMO_MODE);          // نسخه‌ی GitHub Pages: مسیرهای نسبی
-  const swUrl = demo ? 'sw.js' : '/sw.js', scope = demo ? './' : '/';
+  const swUrl = demo ? 'sw.js' : CFG.BASE + '/sw.js', scope = demo ? './' : CFG.BASE + '/';
+  if (!demo) { const ml = document.querySelector('link[rel=manifest]'); if (ml) ml.href = CFG.BASE + '/manifest.webmanifest'; }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     addEventListener('load', () => navigator.serviceWorker.register(swUrl, { scope }).catch(() => {}));
   }

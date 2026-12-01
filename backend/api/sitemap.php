@@ -3,7 +3,7 @@
 require __DIR__ . '/../includes/bootstrap.php';
 header_remove('Content-Type');
 header('Content-Type: application/xml; charset=utf-8');
-$base = rtrim($CFG['site_url'], '/');
+$base = site_url();
 $pdo  = db();
 $urls = [['/', null], ['/camps', null], ['/albums', null], ['/news', null], ['/contact', null], ['/channels', null], ['/about', null]];
 $sources = [

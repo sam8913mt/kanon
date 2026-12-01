@@ -56,7 +56,8 @@ async function seoFor(entity, slug, fallback) {
 function siteSEO({ S, s, logo, name }) {
   const gs = S.global_seo || {};
   const en = SEO_CONFIG.name_en;
-  const base = CFG.DEMO_MODE ? location.origin : SEO_CONFIG.domain;
+  const local = /^(localhost|127\.|.+\.(local|test|localhost))$/i.test(location.hostname); // اجرای محلی: دامنه‌ی واقعی در canonical نیاید
+  const base = CFG.DEMO_MODE ? location.origin : local ? location.origin + CFG.BASE : SEO_CONFIG.domain;
   const isHome = !!document.querySelector('.hero');
   const o = {
     keywords: SEO_CONFIG.keywords,
@@ -76,7 +77,7 @@ function siteSEO({ S, s, logo, name }) {
     o.description = gs.meta_description || s.site_description;
   }
   if (!CFG.DEMO_MODE && !document.querySelector('meta[name=robots][content*=noindex]')) {
-    o.canonical = base + location.pathname.replace(/index\.html$/, '');
+    o.canonical = base + (CFG.BASE && location.pathname.indexOf(CFG.BASE + '/') === 0 ? location.pathname.slice(CFG.BASE.length) : location.pathname).replace(/index\.html$/, '');
   }
   setSEO(o);
 }

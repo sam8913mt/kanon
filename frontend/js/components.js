@@ -26,13 +26,13 @@ async function layout() {
 
   const nav = menu.map(m => `<a href="${esc(U.nav(m.link))}">${esc(m.title)}</a>`).join('');
   document.getElementById('hdr').outerHTML =
-    `${CFG.DEMO_MODE ? '<div class="demo">حالت نمایشی (Demo) — داده‌ها واقعی نیستند</div>' : ''}
+    `${CFG.DEMO_MODE || s.demo_mode === '1' ? '<div class="demo">حالت نمایشی (Demo) — ثبت‌نام و پرداخت واقعی انجام نمی‌شود</div>' : ''}
      <a class="skip" href="#main">رفتن به محتوای اصلی</a>
      <header><div class="wrap">
        <a class="brand" href="${U.home()}"><img src="${esc(logo)}" alt="لوگوی ${esc(name)}" width="40" height="46"><span>${esc(name)}</span></a>
        <button id="burger" aria-label="باز و بسته کردن منو" aria-expanded="false" aria-controls="nav">☰</button>
        <nav id="nav" aria-label="منوی اصلی">${nav}</nav>
-       ${/^\/(index(\.html)?)?$/.test(location.pathname) ? '' : `<a class="btn alt sw" id="home-btn" href="${U.home()}" title="بازگشت به صفحه اصلی">🏠<span class="lbl"> صفحه اصلی</span></a>`}
+       ${/^\/(index(\.html)?)?$/.test(location.pathname.slice(CFG.BASE.length) || '/') ? '' : `<a class="btn alt sw" id="home-btn" href="${U.home()}" title="بازگشت به صفحه اصلی">🏠<span class="lbl"> صفحه اصلی</span></a>`}
        <a class="btn cta" id="reg-cta" href="${U.signup()}">ثبت‌نام</a>
        <button class="btn alt icon" id="th" aria-label="تغییر تم روشن/تاریک">◐</button>
      </div></header>`;
@@ -67,7 +67,7 @@ async function layout() {
       b.innerHTML = (av ? `<img class="hd-av" src="${CFG.API}/profile/file.php?id=${av}" alt="" width="28" height="28">` : '') + '<span>پروفایل</span>';
     }
     if (sr.success && sr.data && sr.data.user) { // ادمین/ویرایشگر واردشده: دکمه‌ی رفتن به پنل
-      byId('reg-cta').insertAdjacentHTML('beforebegin', '<a class="btn alt sw" id="panel-btn" href="/admin/" title="رفتن به پنل مدیریت">⚙️<span class="lbl"> پنل مدیریت</span></a>');
+      byId('reg-cta').insertAdjacentHTML('beforebegin', '<a class="btn alt sw" id="panel-btn" href="' + CFG.BASE + '/admin" title="رفتن به پنل مدیریت">⚙️<span class="lbl"> پنل مدیریت</span></a>');
     }
   }
 }
@@ -77,7 +77,7 @@ function cleanStaticLinks() {
   if (CFG.DEMO_MODE) return;
   document.querySelectorAll('a[href$=".html"]').forEach(a => {
     const h = a.getAttribute('href');
-    if (!/^https?:|^\//.test(h)) a.setAttribute('href', '/' + h.replace(/\.html$/, '').replace(/^index$/, ''));
+    if (!/^https?:|^\//.test(h)) a.setAttribute('href', CFG.BASE + '/' + h.replace(/\.html$/, '').replace(/^index$/, ''));
   });
 }
 
