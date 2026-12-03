@@ -23,7 +23,7 @@ function entities(): array
             'field_id', 'label', 'enabled', 'sort_order']],
         'albums' => ['area' => 'albums', 'scope' => 'album_self', 'order' => 'id DESC', 'cols' => ['slug', 'title', 'description', 'album_date', 'cover', 'published']],
         // path/type فقط از مسیر آپلود یا لینک ویدئو تعیین می‌شوند، نه از ویرایش دستی
-        'heyats' => ['area' => 'heyats', 'order' => 'event_date DESC, event_time DESC, id DESC', 'cols' => ['title', 'caption', 'image', 'event_date', 'event_time', 'occasion', 'published']],
+        'heyats' => ['area' => 'heyats', 'order' => 'event_date DESC, event_time DESC, id DESC', 'cols' => ['title', 'caption', 'image', 'event_date', 'event_time', 'occasion', 'published', 'sms_text', 'sms_at', 'sms_skip']],
         'media' => ['area' => 'media', 'scope' => 'media_own', 'order' => 'sort_order,id', 'cols' => ['album_id', 'title', 'sort_order', 'featured']],
         'news' => ['area' => 'news', 'order' => 'id DESC', 'cols' => ['slug', 'title', 'summary', 'content', 'cover', 'author', 'published']],
         'pages' => ['area' => 'pages', 'order' => 'id', 'cols' => ['slug', 'title', 'content', 'published']],

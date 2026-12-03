@@ -14,8 +14,8 @@ require __DIR__ . '/../includes/bootstrap.php';
 require __DIR__ . '/../includes/entities.php';
 require __DIR__ . '/../includes/form_defaults.php';
 
-const NULLABLE_COLS = ['start_date', 'end_date', 'deadline', 'album_date', 'album_id', 'entity_id', 'event_date', 'event_time'];
-const ZERO_COLS     = ['capacity', 'sort_order'];
+const NULLABLE_COLS = ['start_date', 'end_date', 'deadline', 'album_date', 'album_id', 'entity_id', 'event_date', 'event_time', 'sms_at'];
+const ZERO_COLS     = ['capacity', 'sort_order', 'sms_skip'];
 const URL_COLS      = ['url', 'link', 'canonical', 'og_image', 'cover', 'path', 'image'];
 const ENUMS = [
     'camp_status'         => ['upcoming', 'running', 'done', 'cancelled'],
@@ -281,6 +281,26 @@ foreach (URL_COLS as $k) {
         out(false, 'آدرس نامعتبر است', null, 422);
     }
 }
+if ($name === 'heyats') { // زمان پیامک: «YYYY-MM-DDTHH:MM» از فرم؛ تغییر زمان/متن = امکان ارسال دوباره
+    if (!empty($row['sms_at'])) {
+        $v = str_replace('T', ' ', (string)$row['sms_at']);
+        $v = strlen($v) === 16 ? $v . ':00' : $v;
+        if (!preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $v) || strtotime($v) === false) {
+            out(false, 'زمان ارسال پیامک نامعتبر است', null, 422);
+        }
+        $row['sms_at'] = $v;
+    }
+    if (!empty($in['id']) && (array_key_exists('sms_at', $row) || array_key_exists('sms_text', $row))) {
+        $o = $pdo->prepare('SELECT sms_at,sms_text FROM heyats WHERE id=?');
+        $o->execute([(int)$in['id']]);
+        $old = $o->fetch();
+        $nAt = array_key_exists('sms_at', $row) ? (string)$row['sms_at'] : (string)($old['sms_at'] ?? '');
+        $nTx = array_key_exists('sms_text', $row) ? (string)$row['sms_text'] : (string)($old['sms_text'] ?? '');
+        if ($old && ($nAt !== (string)$old['sms_at'] || $nTx !== (string)$old['sms_text'])) {
+            $row['sms_sent_at'] = null;
+        }
+    }
+}
 if (isset($row['slug']) && !is_valid_slug((string)$row['slug'])) {
     out(false, 'نامک (slug) فقط می‌تواند شامل حروف انگلیسی، عدد و خط‌تیره باشد (مثال: mashhad-1403)', null, 422);
 }
@@ -328,6 +348,14 @@ if ($name === 'settings') {
     }
     $pdo->prepare('REPLACE INTO settings(k,v) VALUES(?,?)')->execute([$k, (string)($row['v'] ?? '')]);
     log_act('settings', $k);
+    if ($k === 'demo_mode') { // روشن = ساخت داده‌ی نمونه، خاموش = حذف فقط همان داده‌ها
+        try {
+            if ((string)($row['v'] ?? '') === '1') demo_data_enable($pdo); else demo_data_disable($pdo);
+        } catch (Throwable $e) {
+            error_log('demo_data: ' . $e->getMessage());
+            out(false, 'تنظیم ذخیره شد ولی ساخت/حذف داده‌ی نمونه با خطا روبه‌رو شد (error.log را ببینید)', null, 500);
+        }
+    }
     out(true, 'ذخیره شد');
 }
 

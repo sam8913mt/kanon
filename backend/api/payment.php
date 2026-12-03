@@ -10,6 +10,7 @@ $pdo = db();
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 $src  = $post ? $_POST : $_GET;
 $id   = pay_reg_id((string)($src['id'] ?? ''));
+
 $reg  = $id ? pay_registration($pdo, $id, (string)($src['t'] ?? '')) : null;
 if (!$reg) {
     out(false, 'ثبت‌نام یافت نشد', null, 404);
@@ -61,5 +62,6 @@ if ($cur) {
 }
 if ($reg['member_id']) {
     pf_notify((int)$reg['member_id'], 'payment', "رسید پرداخت «{$reg['title']}» ثبت شد", 'پس از بررسی، نتیجه از همین‌جا اعلام می‌شود.', '/profile#notifications');
+    sms_notify($pdo, 'pay_received', (int)$reg['member_id'], ['camp' => (string)$reg['title'], 'code' => $code], 'payment', $id);
 }
 out(true, 'رسید شما ثبت شد و پس از بررسی مدیر نتیجه اعلام می‌شود.', ['receipt' => pay_receipt_info($pdo, $id)]);

@@ -57,5 +57,5 @@ function public_camps(PDO $pdo, ?string $slug = null, bool $withDrafts = false):
 /** تنظیمات عمومی (بدون کلیدهای secret*) */
 function public_settings(PDO $pdo): array
 {
-    return $pdo->query("SELECT k,v FROM settings WHERE k NOT LIKE 'secret%'")->fetchAll(PDO::FETCH_KEY_PAIR);
+    return $pdo->query("SELECT k,v FROM settings WHERE k NOT LIKE 'secret%' AND k NOT LIKE 'sms\\_%' AND k<>'demo_data'")->fetchAll(PDO::FETCH_KEY_PAIR);
 }

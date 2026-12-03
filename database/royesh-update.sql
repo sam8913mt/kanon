@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS heyats (
   occasion VARCHAR(150) NULL,
   published TINYINT(1) NOT NULL DEFAULT 0,
   sms_sent_at DATETIME NULL,
+  sms_text TEXT NULL, sms_at DATETIME NULL, sms_skip TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -107,3 +108,17 @@ CREATE TABLE IF NOT EXISTS member_books (
 ALTER TABLE users MODIFY role ENUM('admin','editor','media') NOT NULL DEFAULT 'editor';
 INSERT IGNORE INTO roles(name,title,description) VALUES ('media','مدیر رسانه','آلبوم‌ها، تصاویر، فایل‌ها، هیئت‌ها و ارسال پیامک هیئت');
 UPDATE roles SET description='همه‌ی بخش‌ها به‌جز تنظیمات سایت (SEO، صفحات و متن‌ها، منو، فوتر، کانال‌ها، اطلاعات تماس، پیامک و کد ورود، کاربران، لاگ، Backup)' WHERE name='editor';
+
+-- ───── 3.6.1 ─────
+-- پیام زمان‌دار هیئت، گزارش پیامک (sms_log) و کلید اصلی پیامک.
+-- اگر دیتابیس قدیمی است و ستون‌ها نیست، این سه خط را اجرا کنید (خود برنامه هم در اولین اجرا آن‌ها را می‌سازد؛ خطای «Duplicate column» بی‌خطر است):
+-- ALTER TABLE heyats ADD COLUMN sms_text TEXT NULL;
+-- ALTER TABLE heyats ADD COLUMN sms_at DATETIME NULL;
+-- ALTER TABLE heyats ADD COLUMN sms_skip TINYINT(1) NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS sms_log (
+  id INT AUTO_INCREMENT PRIMARY KEY, member_id INT NULL, mobile VARCHAR(15) NOT NULL, category VARCHAR(40) NOT NULL,
+  body VARCHAR(600) NOT NULL, status ENUM('sent','failed') NOT NULL DEFAULT 'sent', error VARCHAR(200) NULL,
+  ref_type VARCHAR(20) NULL, ref_id INT NULL, created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (category, created_at), INDEX (ref_type, ref_id), INDEX (member_id), INDEX (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO settings(k,v) VALUES ('sms_master','1');

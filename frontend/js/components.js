@@ -26,7 +26,7 @@ async function layout() {
 
   const nav = menu.map(m => `<a href="${esc(U.nav(m.link))}">${esc(m.title)}</a>`).join('');
   document.getElementById('hdr').outerHTML =
-    `${CFG.DEMO_MODE || s.demo_mode === '1' ? '<div class="demo">حالت نمایشی (Demo) — ثبت‌نام و پرداخت واقعی انجام نمی‌شود</div>' : ''}
+    `${CFG.DEMO_MODE || s.demo_mode === '1' ? '<div class="demo">حالت نمایشی (Demo) — داده‌های این سایت نمونه‌اند</div>' : ''}
      <a class="skip" href="#main">رفتن به محتوای اصلی</a>
      <header><div class="wrap">
        <a class="brand" href="${U.home()}"><img src="${esc(logo)}" alt="لوگوی ${esc(name)}" width="40" height="46"><span>${esc(name)}</span></a>

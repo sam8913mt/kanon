@@ -58,12 +58,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $t = "رسید پرداخت شما برای «{$row['title']}» تأیید شد";
             pf_notify((int)$row['member_id'], 'payment_approved', $t, 'پرداخت شما با موفقیت تأیید شد.', '/profile#notifications');
             pf_timeline((int)$row['member_id'], 'payment', $t, 'receipt', $rid);
+            sms_notify($pdo, 'pay_approved', (int)$row['member_id'], ['camp' => (string)$row['title']], 'receipt', $rid);
         }
     } else {
         $pdo->prepare("UPDATE payment_receipts SET status='rejected', admin_note=?, approved_at=NULL WHERE id=?")
             ->execute([$note === '' ? null : mb_substr($note, 0, 500), $rid]);
         if ($row['member_id'] && $row['status'] !== 'rejected') {
             pf_notify((int)$row['member_id'], 'payment_rejected', "رسید پرداخت «{$row['title']}» تأیید نشد", $note === '' ? 'لطفاً رسید معتبر را دوباره بارگذاری کنید.' : mb_substr($note, 0, 500), '/profile#notifications');
+            sms_notify($pdo, 'pay_rejected', (int)$row['member_id'], ['camp' => (string)$row['title'], 'note' => $note === '' ? '' : mb_substr($note, 0, 120) . '.'], 'receipt', $rid);
         }
     }
     log_act('receipt_' . $op, (string)$rid);

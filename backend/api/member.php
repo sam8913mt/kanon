@@ -74,6 +74,7 @@ if ($op === 'signup') {
     pf_timeline($id, 'membership', 'عضویت در کانون');
     pf_notify($id, 'welcome', 'به کانون رویش خوش آمدید', 'پروفایل خود را تکمیل کنید تا ثبت‌نام اردوها سریع‌تر انجام شود.', '/profile');
     log_member($id, 'member_signup');
+    sms_notify($pdo, 'welcome', $id, ['first_name' => $first, 'last_name' => $last, 'name' => trim("$first $last")], 'member', $id);
     out(true, 'پروفایل شما ساخته شد', ['id' => $id, 'full_name' => "$first $last"]);
 }
 

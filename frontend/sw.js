@@ -2,7 +2,7 @@
  * - فایل‌های ایستا (css/js/فونت/تصویر سایت): ابتدا کش، همزمان به‌روزرسانی در پس‌زمینه
  * - صفحه‌ها: ابتدا شبکه؛ بدون اینترنت نسخه‌ی کش‌شده یا صفحه‌ی آفلاین
  * - API، پنل ادمین و آپلودها هرگز کش نمی‌شوند (داده‌ی زنده/شخصی) */
-const VERSION = 'royesh-v3.5.7';
+const VERSION = 'royesh-v3.6.1';
 const STATIC = VERSION + '-static';
 const PAGES = VERSION + '-pages';
 const SCOPE = self.registration.scope;

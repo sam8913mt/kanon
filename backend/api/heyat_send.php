@@ -1,7 +1,7 @@
 <?php
 /**
  * heyat_send.php — ارسال فوری پیامک هیئت به اعضای فعال (Admin / Editor / مدیر رسانه)
- * GET ?id=  → پیش‌نمایش: متن پیش‌فرض، تعداد گیرنده، آماده‌بودن سامانه‌ی پیامک
+ * GET ?id=  → پیش‌نمایش: متن (اختصاصی هیئت یا پیش‌فرض)، تعداد گیرنده، آماده‌بودن سامانه‌ی پیامک، زمان‌بندی
  * POST JSON {id, text?} → ارسال. کلید API هرگز به کاربر نمایش داده نمی‌شود.
  */
 require __DIR__ . '/../includes/bootstrap.php';
@@ -11,30 +11,27 @@ $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 $in   = $post ? json_input() : $_GET;
 $id   = (int)($in['id'] ?? 0);
 
-$q = $pdo->prepare('SELECT id,title,occasion,TIME_FORMAT(event_time,"%H:%i") t,sms_sent_at FROM heyats WHERE id=?');
+$q = $pdo->prepare('SELECT id,title,occasion,event_date,TIME_FORMAT(event_time,"%H:%i") t,sms_sent_at,sms_text,sms_at,sms_skip FROM heyats WHERE id=?');
 $q->execute([$id]);
 $h = $q->fetch();
 if (!$h) {
     out(false, 'هیئت پیدا نشد', null, 404);
 }
 $set  = sms_settings($pdo);
-$tpl  = trim((string)($set['sms_heyat_text'] ?? ''));
-$text = $tpl !== ''
-    ? strtr($tpl, ['{title}' => $h['title'], '{occasion}' => (string)$h['occasion'], '{time}' => (string)$h['t']])
-    : 'هیئت «' . $h['title'] . '» — کانون نخبه‌پروری رویش';
-$mobiles = array_values(array_filter(
-    $pdo->query("SELECT mobile FROM members WHERE status='active'")->fetchAll(PDO::FETCH_COLUMN),
-    fn($m) => valid_mobile((string)$m)
-));
+$tpl  = trim((string)$h['sms_text']) !== '' ? (string)$h['sms_text'] : sms_template($set, 'heyat_reminder');
+$vars = ['title' => $h['title'], 'occasion' => (string)$h['occasion'], 'time' => (string)$h['t'], 'date' => jdate_str((string)$h['event_date'])];
+$text = sms_render($tpl, $vars);
+$rows = sms_audience($pdo, ['type' => 'all']);
 
 if (!$post) {
-    out(true, '', ['text' => $text, 'count' => count($mobiles), 'ready' => sms_ready($set), 'sent_at' => $h['sms_sent_at']]);
+    out(true, '', ['text' => $text, 'count' => count($rows), 'ready' => sms_ready($set) && sms_master_on($set), 'sent_at' => $h['sms_sent_at'], 'sms_at' => $h['sms_at'], 'skip' => (int)$h['sms_skip'], 'custom' => trim((string)$h['sms_text']) !== '']);
 }
 
 csrf_check();
 $custom = trim((string)($in['text'] ?? ''));
 if ($custom !== '') {
-    $text = $custom;
+    $tpl = $custom;
+    $text = sms_render($tpl, $vars);
 }
 if (mb_strlen($text) < 3 || mb_strlen($text) > 500) {
     out(false, 'متن پیامک باید بین ۳ تا ۵۰۰ کاراکتر باشد', null, 422);
@@ -42,7 +39,10 @@ if (mb_strlen($text) < 3 || mb_strlen($text) > 500) {
 if (!sms_ready($set)) {
     out(false, 'سامانه‌ی پیامک هنوز تنظیم نشده است؛ از مدیر بخواهید کلید API را وارد کند', null, 422);
 }
-if (!$mobiles) {
+if (!sms_master_on($set)) {
+    out(false, 'کلید اصلی پیامک خاموش است', null, 422);
+}
+if (!$rows) {
     out(false, 'گیرنده‌ی فعالی وجود ندارد', null, 422);
 }
 $r = $pdo->prepare("SELECT COUNT(*) FROM logs WHERE action='heyat_sms_send' AND detail LIKE ? AND created_at>NOW()-INTERVAL 2 MINUTE");
@@ -50,19 +50,10 @@ $r->execute([$id . ':%']);
 if ((int)$r->fetchColumn() > 0) {
     out(false, 'این پیامک همین چند لحظه پیش ارسال شده است؛ دو دقیقه صبر کنید', null, 429);
 }
-@set_time_limit(120);
-$ok = 0;
-$chunks = array_chunk($mobiles, 100);
-foreach ($chunks as $chunk) {
-    if (sms_send($set, $chunk, $text, $err)) {
-        $ok++;
-    } else {
-        error_log("heyat_send: heyat $id: $err");
-    }
-}
-log_act('heyat_sms_send', $id . ':' . $ok . '/' . count($chunks));
+[$ok, $fail] = sms_send_members($pdo, $rows, $tpl, 'heyat_manual', $vars, 'heyat', $id);
+log_act('heyat_sms_send', $id . ':' . $ok . '/' . count($rows));
 if ($ok === 0) {
     out(false, 'ارسال ناموفق بود؛ تنظیمات پیامک را بررسی کنید', null, 502);
 }
 $pdo->prepare('UPDATE heyats SET sms_sent_at=NOW() WHERE id=?')->execute([$id]);
-out(true, $ok === count($chunks) ? 'پیامک برای ' . count($mobiles) . ' عضو ارسال شد' : "ارسال جزئی: $ok از " . count($chunks) . ' دسته انجام شد');
+out(true, $fail === 0 ? "پیامک برای $ok عضو ارسال شد" : "ارسال جزئی: $ok موفق، $fail ناموفق");

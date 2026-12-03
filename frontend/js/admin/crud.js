@@ -68,7 +68,7 @@ async function crud(k) {
     const refs = {};
     for (const x of S.f.filter(x => x.t === 'ref')) refs[x.n] = (await list(x.o[0])).data || [];
     box.innerHTML = `<form class="f wide" id="ff"><h3>${r ? 'ویرایش' : 'ایجاد'} — ${esc(S.t)}</h3>${S.f.map(x => {
-      const v = r ? r[x.n] ?? '' : (x.t === 'check' ? 1 : '');
+      const v = r ? r[x.n] ?? '' : (x.t === 'check' ? (x.d === undefined ? 1 : x.d) : '');
       const id = 'fld_' + x.n, lab = `<label for="${id}">${esc(x.l)}</label>`;
       switch (x.t) {
         case 'area': return lab + `<textarea id="${id}">${esc(v)}</textarea>`;
@@ -76,7 +76,7 @@ async function crud(k) {
         case 'sel': return lab + `<select id="${id}">${(Array.isArray(x.o) ? x.o.map(o => [o, o]) : Object.entries(x.o)).map(([val, l]) => `<option value="${val}" ${val == v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
         case 'ref': return lab + `<select id="${id}"><option value="">— بدون —</option>${refs[x.n].map(o => `<option value="${o.id}" ${o.id == v ? 'selected' : ''}>${esc(o[x.o[1]])}</option>`).join('')}</select>`;
         case 'img': return lab + `<div class="row"><input id="${id}" value="${esc(v)}" dir="ltr"><button type="button" class="btn alt sm" data-pk="${id}">انتخاب از رسانه‌ها</button></div>`;
-        default: return lab + `<input id="${id}" type="${x.t}" value="${x.t === 'password' ? '' : esc(v)}" ${x.t === 'password' ? 'autocomplete="new-password"' : ''}>`;
+        default: return lab + `<input id="${id}" type="${x.t}" value="${x.t === 'password' ? '' : esc(x.t === 'datetime-local' ? String(v).replace(' ', 'T').slice(0, 16) : v)}" ${x.t === 'password' ? 'autocomplete="new-password"' : ''}>`;
       }
     }).join('')}<p class="err" id="er" role="alert"></p><button class="btn">ذخیره</button> <button type="button" class="btn alt" id="cn">انصراف</button></form>`;
     $('#cn').onclick = draw;

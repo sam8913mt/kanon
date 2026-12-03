@@ -451,6 +451,7 @@ CREATE TABLE IF NOT EXISTS heyats (
   occasion VARCHAR(150) NULL,
   published TINYINT(1) NOT NULL DEFAULT 0,
   sms_sent_at DATETIME NULL,
+  sms_text TEXT NULL, sms_at DATETIME NULL, sms_skip TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -593,3 +594,17 @@ INSERT INTO form_options(field_id,label,sort_order) VALUES
  (@g,'هفتم',1),(@g,'هشتم',2),(@g,'نهم',3),(@a,'سی‌متری',1),(@a,'مهرآباد',2),(@a,'استاد معین',3);
 
 -- ادمین در جدول users درج نمی‌شود؛ ورود ادمین فقط از config.php است.
+
+-- ───── 3.6.1 ─────
+-- پیام زمان‌دار هیئت، گزارش پیامک (sms_log) و کلید اصلی پیامک.
+-- اگر دیتابیس قدیمی است و ستون‌ها نیست، این سه خط را اجرا کنید (خود برنامه هم در اولین اجرا آن‌ها را می‌سازد؛ خطای «Duplicate column» بی‌خطر است):
+-- ALTER TABLE heyats ADD COLUMN sms_text TEXT NULL;
+-- ALTER TABLE heyats ADD COLUMN sms_at DATETIME NULL;
+-- ALTER TABLE heyats ADD COLUMN sms_skip TINYINT(1) NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS sms_log (
+  id INT AUTO_INCREMENT PRIMARY KEY, member_id INT NULL, mobile VARCHAR(15) NOT NULL, category VARCHAR(40) NOT NULL,
+  body VARCHAR(600) NOT NULL, status ENUM('sent','failed') NOT NULL DEFAULT 'sent', error VARCHAR(200) NULL,
+  ref_type VARCHAR(20) NULL, ref_id INT NULL, created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (category, created_at), INDEX (ref_type, ref_id), INDEX (member_id), INDEX (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO settings(k,v) VALUES ('sms_master','1');

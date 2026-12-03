@@ -28,7 +28,16 @@ function db(): PDO
 const HEYATS_DDL = 'CREATE TABLE IF NOT EXISTS heyats (
     id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL, caption TEXT NULL, image VARCHAR(255) NULL,
     event_date DATE NULL, event_time TIME NULL, occasion VARCHAR(150) NULL, published TINYINT(1) NOT NULL DEFAULT 0,
-    sms_sent_at DATETIME NULL, created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
+    sms_sent_at DATETIME NULL, sms_text TEXT NULL, sms_at DATETIME NULL, sms_skip TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+
+/** گزارش پیامک‌های ارسالی (همه‌ی دسته‌ها) */
+const SMSLOG_DDL = 'CREATE TABLE IF NOT EXISTS sms_log (
+    id INT AUTO_INCREMENT PRIMARY KEY, member_id INT NULL, mobile VARCHAR(15) NOT NULL, category VARCHAR(40) NOT NULL,
+    body VARCHAR(600) NOT NULL, status ENUM(\'sent\',\'failed\') NOT NULL DEFAULT \'sent\', error VARCHAR(200) NULL,
+    ref_type VARCHAR(20) NULL, ref_id INT NULL, created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX (category, created_at), INDEX (ref_type, ref_id), INDEX (member_id), INDEX (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
 
 /** کدهای یکبار مصرف ورود (فقط هش ذخیره می‌شود) */
@@ -67,6 +76,10 @@ const SCHEMA_COLUMNS = [
     ['testimonials', 'ip', 'VARCHAR(45) NULL'],
     ['testimonials', 'created_at', 'TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP'],
     ['heyats', 'sms_sent_at', 'DATETIME NULL'],
+    ['heyats', 'sms_text', 'TEXT NULL'],
+    ['heyats', 'sms_at', 'DATETIME NULL'],
+    ['heyats', 'sms_skip', 'TINYINT(1) NOT NULL DEFAULT 0'],
+    ['sms_log', 'category', 'VARCHAR(40) NOT NULL'], // جدول گزارش پیامک نبود → ساخته می‌شود
     ['login_codes', 'attempts', 'TINYINT NOT NULL DEFAULT 0'],
     ['payment_receipts', 'admin_note', 'VARCHAR(500) NULL'],
     ['member_books', 'author', 'VARCHAR(150) NULL'],
@@ -96,6 +109,8 @@ function schema_ensure(PDO $pdo): void
         $pdo->exec(LOGIN_CODES_DDL);
         $pdo->exec(RECEIPTS_DDL);
         $pdo->exec(BOOKS_DDL);
+        $pdo->exec(SMSLOG_DDL);
+        $pdo->exec("INSERT IGNORE INTO settings(k,v) VALUES('sms_master','1')");
         foreach (SCHEMA_COLUMNS as [$t, $c, $def]) {
             $tb = $pdo->query("SHOW TABLES LIKE '$t'")->fetch();
             if (!$tb || $pdo->query("SHOW COLUMNS FROM `$t` LIKE '$c'")->fetch()) {

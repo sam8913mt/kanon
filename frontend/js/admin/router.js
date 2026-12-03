@@ -9,6 +9,20 @@ async function boot() {
     return ok.length ? `<div class="grp">${title}</div>` + ok.map(n => `<a href="#${n[0]}" data-k="${n[0]}">${n[1]}</a>`).join('') : '';
   }).join('') + '<div class="grp"></div><a href="#" id="out">خروج</a>';
   $('#out').onclick = async e => { e.preventDefault(); await call('logout.php', {}); location.href = CFG.BASE + '/login'; };
+  const bar = document.querySelector('.bar');
+  if (bar && A.areas.includes('settings')) { // کلید سریع حالت دمو در نوار بالا
+    const st = (await call('settings.php')).data || {};
+    let on = st.demo_mode === '1';
+    bar.insertAdjacentHTML('beforeend', '<button class="btn alt" id="demo-tg" type="button"></button>');
+    bar.insertAdjacentHTML('afterend', '<div id="demo-bar" style="background:#fff3cd;color:#664d03;text-align:center;font-size:13px;padding:3px" hidden>حالت دمو روشن است — داده‌های نمونه در سایت هست (خاموش‌کردن فقط آن‌ها را پاک می‌کند)</div>');
+    const paint = () => { $('#demo-tg').textContent = 'Demo: ' + (on ? 'روشن' : 'خاموش'); $('#demo-bar').hidden = !on; };
+    $('#demo-tg').onclick = async () => {
+      if (on && !confirm('با خاموش‌کردن دمو، داده‌های نمونه (و ثبت‌نام‌های آزمایشی روی اردوهای نمونه) حذف می‌شوند. ادامه؟')) return;
+      const r = await save('settings', { k: 'demo_mode', v: on ? '0' : '1' });
+      if (r.success) { on = !on; paint(); toast(on ? 'حالت دمو روشن شد' : 'حالت دمو خاموش شد'); } else toast(r.message, false);
+    };
+    paint();
+  }
   route();
 }
 

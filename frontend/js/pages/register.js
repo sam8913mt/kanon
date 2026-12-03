@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!CFG.DEMO_MODE) { // ثبت‌نام مهمان مجاز است مگر اینکه Admin «الزام حساب» را فعال کرده باشد
     const info = (await api('/register.php')).data || {};
     if (info.requires_login && !info.member) { location.href = U.signup() + '?next=' + encodeURIComponent(location.pathname); return; }
+    if (info.requires_profile && info.member && !info.profile_ready) { location.href = U.completeProfile() + '?next=' + encodeURIComponent(location.pathname); return; }
     guest = !info.member;
   }
   const r = await api('/camp.php?slug=' + encodeURIComponent(slug || ''));

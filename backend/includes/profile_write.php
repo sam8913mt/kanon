@@ -37,7 +37,7 @@ function pf_reg_status_apply(PDO $pdo, array $ids, string $status): void
         return;
     }
     $in = implode(',', $ids);
-    $rows = $pdo->query("SELECT r.id,r.member_id,r.status,c.title FROM registrations r JOIN camps c ON c.id=r.camp_id WHERE r.id IN ($in)")->fetchAll();
+    $rows = $pdo->query("SELECT r.id,r.member_id,r.status,r.tracking_code,c.title,c.start_date,c.end_date,c.location FROM registrations r JOIN camps c ON c.id=r.camp_id WHERE r.id IN ($in)")->fetchAll();
     $pdo->prepare("UPDATE registrations SET status=?, reviewed_at=IF(?='new', NULL, NOW()) WHERE id IN ($in)")->execute([$status, $status]);
     $msg = ['approved' => 'تأیید شد', 'rejected' => 'رد شد', 'cancelled' => 'لغو شد', 'reviewed' => 'بررسی شد'];
     foreach ($rows as $r) {
@@ -47,6 +47,10 @@ function pf_reg_status_apply(PDO $pdo, array $ids, string $status): void
         $t = "ثبت‌نام شما در «{$r['title']}» {$msg[$status]}";
         pf_notify((int)$r['member_id'], 'registration_status', $t, null, '/profile#camps');
         pf_timeline((int)$r['member_id'], 'registration_status', $t, 'registration', (int)$r['id']);
+        $ev = ['approved' => 'reg_approved', 'rejected' => 'reg_rejected', 'cancelled' => 'reg_cancelled', 'reviewed' => 'reg_reviewed'][$status] ?? null;
+        if ($ev) {
+            sms_notify($pdo, $ev, (int)$r['member_id'], sms_camp_vars($r) + ['code' => (string)$r['tracking_code']], 'registration', (int)$r['id']);
+        }
     }
 }
 
@@ -81,9 +85,12 @@ function pf_camp_changed(PDO $pdo, int $campId, array $old, array $new): void
     }
     $q = $pdo->prepare("SELECT DISTINCT member_id FROM registrations WHERE camp_id=? AND member_id IS NOT NULL AND status NOT IN('rejected','cancelled')");
     $q->execute([$campId]);
+    $cv = sms_camp_vars(array_merge($old, $new));
+    $ev = ($diff('camp_status') && $new['camp_status'] === 'cancelled') ? 'camp_cancelled' : 'camp_changed';
     foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $mid) {
         pf_notify((int)$mid, $type, $text, null, '/profile#camps');
         pf_timeline((int)$mid, 'camp_change', $text, 'camp', $campId);
+        sms_notify($pdo, $ev, (int)$mid, $cv, 'camp', $campId);
     }
 }
 

@@ -12,14 +12,20 @@
  */
 require __DIR__ . '/../includes/bootstrap.php';
 $pdo = db();
-$reqLogin = $pdo->query("SELECT v FROM settings WHERE k='registration_requires_login'")->fetchColumn() === '1';
-$memberId = current_member_id();
+// پیش‌فرض: ثبت‌نام فقط با پروفایل کامل (نام، نام خانوادگی و کد ملی)؛ هر دو از «تنظیمات سایت» خاموش‌شدنی‌اند
+$reqProfile = setting_flag($pdo, 'registration_requires_profile', true);
+$reqLogin   = setting_flag($pdo, 'registration_requires_login', true) || $reqProfile;
+$memberId   = current_member_id();
+$ready      = $memberId > 0 && member_profile_ready($pdo, $memberId);
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    out(true, '', ['csrf' => csrf_token(), 'requires_login' => $reqLogin, 'member' => $memberId > 0]);
+    out(true, '', ['csrf' => csrf_token(), 'requires_login' => $reqLogin, 'requires_profile' => $reqProfile, 'member' => $memberId > 0, 'profile_ready' => $ready]);
 }
 csrf_check();
 if ($reqLogin && !$memberId) {
-    out(false, 'برای ثبت‌نام در اردو ابتدا وارد پروفایل خود شوید', null, 401);
+    out(false, 'برای ثبت‌نام در اردو ابتدا پروفایل بسازید یا وارد شوید', ['need' => 'login'], 401);
+}
+if ($reqProfile && !$ready) {
+    out(false, 'برای ثبت‌نام ابتدا پروفایل خود را کامل کنید (نام، نام خانوادگی و کد ملی)', ['need' => 'profile'], 403);
 }
 $ip  = $_SERVER['REMOTE_ADDR'] ?? '';
 
@@ -183,6 +189,7 @@ $pdo->commit();
 }
 if ($memberId) {
     pf_after_register($memberId, $id, (string)$camp['title']);
+    sms_notify($pdo, 'reg_created', $memberId, sms_camp_vars($camp) + ['code' => $tracking], 'registration', $id);
 } else {
     log_act('register_guest', 'R' . str_pad((string)$id, 6, '0', STR_PAD_LEFT));
 }

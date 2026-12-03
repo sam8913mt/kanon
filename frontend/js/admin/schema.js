@@ -31,7 +31,10 @@ const SCHEMA = {
   heyats: { t: 'هیئت‌ها', cols: ['title', 'occasion', 'event_date', 'event_time', 'published'],
     actions: [['ارسال پیامک', r => VIEWS.__heyat_sms(r)]],
     f: [T('title', 'عنوان'), T('image', 'عکس', 'img'), T('caption', 'کپشن', 'area'), T('event_date', 'تاریخ برگزاری', 'date'), T('event_time', 'ساعت برگزاری', 'time'),
-      T('occasion', 'مناسبت (مثلاً شهادت امام رضا (ع))'), PUB] },
+      T('occasion', 'مناسبت (مثلاً شهادت امام رضا (ع))'),
+      T('sms_text', 'پیام پیامکی این هیئت (اختیاری؛ خالی = متن پیش‌فرض بخش پیامک‌ها). متغیرها: {title} {occasion} {time} {date}', 'area'),
+      T('sms_at', 'زمان ارسال پیام زمان‌دار (اختیاری؛ خالی = یک روز قبل از برگزاری در ساعت پیش‌فرض)', 'datetime-local'),
+      { ...T('sms_skip', 'برای این هیئت هیچ پیامک خودکاری ارسال نشود', 'check'), d: 0 }, PUB] },
   news: { t: 'اخبار', cols: ['title', 'slug', 'author', 'published'], slugFrom: 'news',
     f: [T('title', 'عنوان'), T('slug', 'نامک (انگلیسی)'), T('summary', 'خلاصه', 'area'), T('content', 'متن', 'area'), T('cover', 'کاور', 'img'), T('author', 'نویسنده'), PUB] },
   pages: { t: 'صفحات عمومی', cols: ['title', 'slug', 'published'], slugFrom: 'page',
@@ -90,7 +93,7 @@ const NAV_GROUPS = [
   ]],
   ['تنظیمات', [
     ['settings', 'تنظیمات سایت', 'settings'],
-    ['sms', 'پیامک و کد ورود', 'sms'],
+    ['sms', 'پیامک‌ها', 'sms'],
     ['seo', 'SEO', 'seo'],
   ]],
   ['سیستم', [

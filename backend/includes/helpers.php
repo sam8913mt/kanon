@@ -38,6 +38,24 @@ function site_url(): string
     return (is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . app_base();
 }
 
+/** مقدار بولی یک تنظیم (۱/۰)؛ اگر تنظیم هنوز ذخیره نشده باشد مقدار پیش‌فرض برمی‌گردد */
+function setting_flag(PDO $pdo, string $key, bool $default): bool
+{
+    $q = $pdo->prepare('SELECT v FROM settings WHERE k=?');
+    $q->execute([$key]);
+    $v = $q->fetchColumn();
+    return $v === false ? $default : $v === '1';
+}
+
+/** پروفایل برای ثبت‌نام اردو کامل است؟ (نام، نام خانوادگی و کد ملی معتبر) */
+function member_profile_ready(PDO $pdo, int $mid): bool
+{
+    $q = $pdo->prepare('SELECT first_name,last_name,national_id FROM member_profiles WHERE member_id=?');
+    $q->execute([$mid]);
+    $p = $q->fetch();
+    return $p && trim((string)$p['first_name']) !== '' && trim((string)$p['last_name']) !== '' && preg_match('/^\d{10}$/', (string)$p['national_id']) === 1;
+}
+
 /** حالت دمو (نمایشی): از تنظیم demo_mode در پنل ← تنظیمات سایت. خطای دیتابیس = خاموش */
 function demo_mode(): bool
 {

@@ -7,6 +7,7 @@
  * مهم: اگر حذف نشد، خودتان آن را پاک کنید. روی سرور واقعی فوراً بعد از نصب.
  */
 declare(strict_types=1);
+session_name('ROYESH_INSTALL');
 session_start();
 header('Content-Type: text/html; charset=utf-8');
 header('X-Frame-Options: DENY');
