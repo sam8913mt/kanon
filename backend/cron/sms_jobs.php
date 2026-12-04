@@ -38,7 +38,9 @@ foreach ($jobs as [$ev, $h]) {
     if ($recent->fetchColumn()) { continue; }
     $rows = $all();
     if (!$rows) { echo "heyat {$h['id']}: no recipients\n"; continue; }
-    $tpl = trim((string)$h['sms_text']) !== '' ? (string)$h['sms_text'] : sms_template($set, $ev);
+    [$evOn, $tpl] = sms_heyat_cfg($pdo, $set, $h, $ev);
+    if (!$evOn) { continue; }
+    if (trim($tpl) === '') { sms_log_draft($pdo, $ev, 'heyat', (int)$h['id']); echo "heyat {$h['id']} ($ev): draft\n"; continue; }
     [$ok, $fail] = sms_send_members($pdo, $rows, $tpl, $ev, ['title' => $h['title'], 'occasion' => (string)$h['occasion'], 'time' => (string)$h['t'], 'date' => jdate_str((string)$h['event_date'])], 'heyat', (int)$h['id']);
     if ($ok > 0) { $pdo->prepare('UPDATE heyats SET sms_sent_at=NOW() WHERE id=?')->execute([$h['id']]); }
     echo "heyat {$h['id']} ($ev): sent=$ok failed=$fail\n";

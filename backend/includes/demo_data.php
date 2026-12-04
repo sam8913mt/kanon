@@ -54,6 +54,9 @@ function demo_receipt_file(): ?string
 
 function demo_data_enable(PDO $pdo): void
 {
+    sms_heyat_table($pdo); // DDL پیش از تراکنش
+    // DDL پیش از تراکنش (ALTER تراکنش را خودکار commit می‌کند)
+    try { $pdo->exec("ALTER TABLE sms_log MODIFY status ENUM('sent','failed','demo','draft') NOT NULL DEFAULT 'sent'"); } catch (Throwable $e) { error_log('demo sms_log enum: ' . $e->getMessage()); }
     $old = demo_data_ids($pdo);
     if ($old) {
         if ((int)($old['v'] ?? 1) >= DEMO_VERSION) {
@@ -155,6 +158,7 @@ function demo_data_enable(PDO $pdo): void
             [0, 'demo-camp-done', 'approved', 'attended', 'approved'],
             [1, 'demo-camp-done', 'approved', 'attended', 'approved'],
             [4, 'demo-camp-done', 'approved', 'absent', 'rejected'],
+            [2, 'demo-camp-done', 'cancelled', 'unknown', null], // رزرو لغوشده (وضعیت cancelled)
         ];
         foreach ($regPlan as $n => [$mi, $slug, $status, $att, $rcpt]) {
             if (!isset($mid[$mi], $campId[$slug])) {
@@ -196,17 +200,22 @@ function demo_data_enable(PDO $pdo): void
             $ins('testimonials', ['name' => $n, 'role' => $r, 'body' => $b, 'rating' => 5, 'approved' => 1, 'enabled' => 1, 'sort_order' => $i + 1]);
         }
         // هیئت‌ها: اولی با پیام زمان‌دار اختصاصی، دومی بدون پیام (متن پیش‌فرض بخش پیامک‌ها)
-        $ins('heyats', ['title' => 'هیئت نمونه: شب جمعه', 'caption' => 'برنامه‌ی نمونه‌ی هفتگی', 'event_date' => $d(3), 'event_time' => '20:30:00', 'occasion' => 'شب جمعه', 'published' => 1,
+        $hy1 = $ins('heyats', ['title' => 'هیئت نمونه: شب جمعه', 'caption' => 'برنامه‌ی نمونه‌ی هفتگی', 'event_date' => $d(3), 'event_time' => '20:30:00', 'occasion' => 'شب جمعه', 'published' => 1,
             'sms_text' => 'یادآوری: امشب هیئت «{title}» ساعت {time} برپاست. منتظر شما هستیم.', 'sms_at' => date('Y-m-d 10:00:00', strtotime('+3 days'))]);
-        $ins('heyats', ['title' => 'هیئت نمونه: ولادت', 'caption' => 'مراسم نمونه', 'event_date' => $d(20), 'event_time' => '20:30:00', 'occasion' => 'ولادت', 'published' => 1]);
+        $hy2 = $ins('heyats', ['title' => 'هیئت نمونه: ولادت', 'caption' => 'مراسم نمونه', 'event_date' => $d(20), 'event_time' => '20:30:00', 'occasion' => 'ولادت', 'published' => 1]);
+        // تنظیم پیامک هر هیئت × رویداد (نمونه): هیئت ۱ یادآوری روشن با متن، پیام زمان‌دار خاموش؛ هیئت ۲ یادآوری بدون متن = پیش‌نویس
+        $hs = $pdo->prepare('INSERT INTO heyat_sms(heyat_id,event,enabled,text) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE enabled=VALUES(enabled), text=VALUES(text)');
+        foreach ([[$hy1, 'heyat_reminder', 1, 'یادآوری: هیئت «{title}» فردا ساعت {time} برگزار می‌شود.'], [$hy1, 'heyat_timed', 0, null], [$hy2, 'heyat_reminder', 1, ''], [$hy2, 'heyat_timed', 0, ''], [$hy2, 'heyat_manual', 1, null]] as $hr) {
+            if ($hr[0]) { $hs->execute($hr); }
+        }
         $ins('channels', ['title' => 'کانال نمونه', 'url' => 'https://example.com/channel', 'icon' => 'telegram', 'enabled' => 1, 'sort_order' => 90]);
         $ins('contacts', ['label' => 'تلفن نمونه', 'value' => '051-00000000', 'kind' => 'phone', 'enabled' => 1, 'sort_order' => 90]);
         $ins('pages', ['slug' => 'demo-page', 'title' => 'صفحه‌ی نمونه', 'content' => 'این یک صفحه‌ی نمونه است. از «صفحات و متن‌ها» در پنل ویرایش می‌شود.', 'published' => 1]);
 
         /* ── گزارش پیامک نمونه */
-        foreach ([['reg_approved', 0, 'sent'], ['pay_approved', 0, 'sent'], ['reg_created', 1, 'sent'], ['pay_reminder', 2, 'failed']] as [$cat, $mi, $stt]) {
+        foreach ([['reg_approved', 0, 'demo'], ['pay_approved', 0, 'demo'], ['reg_created', 1, 'demo'], ['pay_reminder', 2, 'failed'], ['camp_reminder', 1, 'draft'], ['heyat_reminder', 5, 'failed']] as [$cat, $mi, $stt]) {
             if (isset($mid[$mi])) {
-                $ins('sms_log', ['member_id' => $mid[$mi], 'mobile' => $people[$mi][0], 'category' => $cat, 'body' => 'پیامک نمونه برای نمایش گزارش (' . $cat . ')', 'status' => $stt, 'error' => $stt === 'failed' ? 'نمونه: شماره در دسترس نبود' : null]);
+                $ins('sms_log', ['member_id' => $mid[$mi], 'mobile' => $people[$mi][0], 'category' => $cat, 'body' => 'پیامک نمونه برای نمایش گزارش (' . $cat . ')', 'status' => $stt, 'error' => $stt === 'demo' ? 'شبیه‌سازی دمو — پیامک واقعی ارسال نشد' : ($stt === 'draft' ? 'پیش‌نویس: متن خالی است؛ ارسال نشد' : ($stt === 'failed' ? 'نمونه: شماره در دسترس نبود' : null))]);
             }
         }
 
@@ -258,6 +267,7 @@ function demo_data_disable(PDO $pdo): void
                 $pdo->prepare("DELETE FROM $t WHERE id IN (" . implode(',', array_fill(0, count($list), '?')) . ')')->execute($list);
             }
         }
+        $pdo->exec('DELETE FROM heyat_sms WHERE heyat_id NOT IN (SELECT id FROM heyats)'); // تنظیمات نمونهٔ هیئت‌های دمو
         $pdo->prepare("DELETE FROM settings WHERE k='demo_data'")->execute();
         $pdo->commit();
     } catch (Throwable $e) {

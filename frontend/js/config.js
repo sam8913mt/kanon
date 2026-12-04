@@ -5,7 +5,7 @@
  * معمولاً .htaccess این فایل را از backend/api/config_js.php می‌دهد که BASE را از سرور می‌گیرد (window.__BASE__)؛
  * در غیر این صورت از آدرس همین اسکریپت حدس زده می‌شود.
  */
-window.CFG = { DEMO_MODE: false, API: '/api', BASE: '', VERSION: '3.6.1' };
+window.CFG = { DEMO_MODE: false, API: '/api', BASE: '', VERSION: '3.6.2' };
 (function () {
   var b = typeof window.__BASE__ === 'string' ? window.__BASE__ : null;
   if (b === null) {

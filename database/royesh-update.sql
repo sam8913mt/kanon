@@ -122,3 +122,8 @@ CREATE TABLE IF NOT EXISTS sms_log (
   INDEX (category, created_at), INDEX (ref_type, ref_id), INDEX (member_id), INDEX (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT IGNORE INTO settings(k,v) VALUES ('sms_master','1');
+
+-- ───── 3.6.2 ─────
+-- وضعیت‌های گزارش پیامک: sent=ارسال واقعی، failed=ناموفق، demo=شبیه‌سازی دمو (ارسال نشده)، draft=متن خالی (ارسال نشده).
+-- برنامه این تغییر را در اولین ثبت وضعیت جدید خودکار انجام می‌دهد.
+ALTER TABLE sms_log MODIFY status ENUM('sent','failed','demo','draft') NOT NULL DEFAULT 'sent';

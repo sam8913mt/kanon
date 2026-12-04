@@ -7,3 +7,5 @@
 .hy .cd-n small{font-size:.7em;opacity:.85}
 .hy .cd-now{text-align:center;margin-top:10px;font-weight:700;color:var(--ok,#14795a)}
 #ph{margin-top:40px}
+
+@media (max-width:420px){.hy .cd-n{gap:6px}.hy .cd-n div{min-width:48px;padding:6px 4px}.hy .cv{height:150px}}

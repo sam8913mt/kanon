@@ -10,3 +10,5 @@
 form.f.cp{max-width:720px}
 .cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}
 .req{color:var(--bad)}
+
+@media (max-width:480px){.tabs{flex-wrap:wrap}.my-row{flex-wrap:wrap}.p-head .btn{min-height:44px}}

@@ -5,7 +5,7 @@ declare(strict_types=1);
  * ترتیب بارگذاری: تنظیمات ← خطا ← include ها ← نشست ← هدرها
  */
 $CFG = require __DIR__ . '/../config/config.php';
-const ROYESH_VERSION = '3.6.1'; // هم‌نسخه با VERSION، frontend/js/config.js و frontend/sw.js
+const ROYESH_VERSION = '3.6.2'; // هم‌نسخه با VERSION، frontend/js/config.js و frontend/sw.js
 
 ini_set('display_errors', '0'); // هشدار/Deprecated نباید به JSON پاسخ API نفوذ کند (فقط در error.log)
 ini_set('log_errors', '1');

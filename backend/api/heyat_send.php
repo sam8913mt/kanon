@@ -18,7 +18,7 @@ if (!$h) {
     out(false, 'هیئت پیدا نشد', null, 404);
 }
 $set  = sms_settings($pdo);
-$tpl  = trim((string)$h['sms_text']) !== '' ? (string)$h['sms_text'] : sms_template($set, 'heyat_reminder');
+[$evOn, $tpl] = sms_heyat_cfg($pdo, $set, $h, 'heyat_manual');
 $vars = ['title' => $h['title'], 'occasion' => (string)$h['occasion'], 'time' => (string)$h['t'], 'date' => jdate_str((string)$h['event_date'])];
 $text = sms_render($tpl, $vars);
 $rows = sms_audience($pdo, ['type' => 'all']);
@@ -32,6 +32,13 @@ $custom = trim((string)($in['text'] ?? ''));
 if ($custom !== '') {
     $tpl = $custom;
     $text = sms_render($tpl, $vars);
+}
+if (!$evOn && $custom === '') {
+    out(false, 'ارسال فوری برای این هیئت خاموش است', null, 422);
+}
+if (trim($tpl) === '') {
+    sms_log_draft($pdo, 'heyat_manual', 'heyat', $id);
+    out(true, 'متن خالی است؛ به‌عنوان پیش‌نویس ثبت شد و پیامکی ارسال نشد', ['draft' => true]);
 }
 if (mb_strlen($text) < 3 || mb_strlen($text) > 500) {
     out(false, 'متن پیامک باید بین ۳ تا ۵۰۰ کاراکتر باشد', null, 422);

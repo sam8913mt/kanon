@@ -49,13 +49,14 @@ VIEWS.sms = async () => {
   const aud = () => ({ type: $('#sm_a').value, camp_id: +$('#sm_c').value || 0, statuses: [...document.querySelectorAll('.sm_st:checked')].map(x => x.value), numbers: $('#sm_n').value });
   $('#sm_a').onchange = () => { $('#sm_camp').hidden = $('#sm_a').value !== 'camp'; $('#sm_nums').hidden = $('#sm_a').value !== 'numbers'; };
   $('#sm_p').onclick = async () => {
-    const r = await call('sms_admin.php', { op: 'preview', audience: aud() });
-    if (r.success) $('#sm_r').textContent = r.data.count + ' گیرنده' + (r.data.sample.length ? ' — نمونه: ' + r.data.sample.join('، ') : ''); else toast(r.message, false);
+    const r = await call('sms_admin.php', { op: 'preview', audience: aud(), text: $('#sm_t').value });
+    if (r.success) $('#sm_r').textContent = r.data.count + ' گیرنده' + (r.data.invalid ? ' (' + r.data.invalid + ' شماره نامعتبر)' : '') + (r.data.len.chars ? ' — ' + r.data.len.chars + ' نویسه، حدود ' + r.data.len.parts + ' بخش' : ' — متن خالی: فقط پیش‌نویس ثبت می‌شود') + (r.data.demo ? ' — حالت دمو: پیامک واقعی ارسال نمی‌شود' : '') + (r.data.sample.length ? ' — نمونه: ' + r.data.sample.join('، ') : ''); else toast(r.message, false);
   };
   $('#sm_s').onclick = async () => {
     const p = await call('sms_admin.php', { op: 'preview', audience: aud() });
     if (!p.success) return toast(p.message, false);
-    if (!confirm('پیامک برای ' + p.data.count + ' نفر ارسال می‌شود. ادامه می‌دهید؟')) return;
+    if (!$('#sm_t').value.trim()) return report(await call('sms_admin.php', { op: 'send', audience: aud(), text: '' }));
+    if (!confirm((p.data.demo ? '[دمو — شبیه‌سازی] ' : '') + 'پیامک برای ' + p.data.count + ' نفر ارسال می‌شود. ادامه می‌دهید؟')) return;
     report(await call('sms_admin.php', { op: 'send', audience: aud(), text: $('#sm_t').value }));
     loadLog(1);
   };
@@ -65,12 +66,33 @@ VIEWS.sms = async () => {
     if (!r) return;
     $('#sl').innerHTML = `<div class="row"><select id="sl_c"><option value="">همه‌ی دسته‌ها</option>${Object.entries(r.categories).map(([k, v]) => `<option value="${k}" ${k === fc ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
       <select id="sl_s"><option value="">همه‌ی وضعیت‌ها</option><option value="sent" ${fs === 'sent' ? 'selected' : ''}>موفق</option><option value="failed" ${fs === 'failed' ? 'selected' : ''}>ناموفق</option></select><button type="button" class="btn alt sm" id="sl_r">نمایش</button></div>
-      <div style="overflow:auto"><table><thead><tr><th>زمان</th><th>گیرنده</th><th>دسته</th><th>متن</th><th>وضعیت</th></tr></thead><tbody>${r.rows.map(x => `<tr><td>${esc(jd(x.created_at, true))}</td><td>${esc(x.name || '')}<br><small dir="ltr">${esc(x.mobile)}</small></td><td>${esc(x.category_title)}</td><td>${esc(x.body)}</td><td>${x.status === 'sent' ? '✔' : '✖ ' + esc(x.error || '')}</td></tr>`).join('') || '<tr><td colspan="5">هنوز پیامکی ثبت نشده است</td></tr>'}</tbody></table></div>
+      <div style="overflow:auto"><table><thead><tr><th>زمان</th><th>گیرنده</th><th>دسته</th><th>متن</th><th>وضعیت</th></tr></thead><tbody>${r.rows.map(x => `<tr><td>${esc(jd(x.created_at, true))}</td><td>${esc(x.name || '')}<br><small dir="ltr">${esc(x.mobile)}</small></td><td>${esc(x.category_title)}</td><td>${esc(x.body)}</td><td>${({ sent: '✔ ارسال واقعی', demo: '🧪 شبیه‌سازی دمو (ارسال نشد)', draft: '📝 پیش‌نویس (ارسال نشد)' })[x.status] || '✖ ' + esc(x.error || '')}</td></tr>`).join('') || '<tr><td colspan="5">هنوز پیامکی ثبت نشده است</td></tr>'}</tbody></table></div>
       <div class="row"><button type="button" class="btn alt sm" id="sl_prev" ${page <= 1 ? 'disabled' : ''}>قبلی</button><button type="button" class="btn alt sm" id="sl_next" ${r.rows.length < 50 ? 'disabled' : ''}>بعدی</button></div>`;
     $('#sl_r').onclick = () => loadLog(1);
     $('#sl_prev').onclick = () => loadLog(page - 1);
     $('#sl_next').onclick = () => loadLog(page + 1);
   };
+  const loadDrafts = async () => {
+    const d = (await call('sms_admin.php?drafts=1')).data.drafts;
+    $('#sdr').innerHTML = d.length ? `<h3>📝 پیش‌نویس‌ها (رویدادهای بدون متن — ارسال نمی‌شوند)</h3>` + d.map(x => `<div class="row"><b>${esc(x.title)}</b> ${x.on ? '' : '<small>(غیرفعال)</small>'}<textarea data-e="${x.key}" rows="2" maxlength="500" placeholder="${esc(x.default)}"></textarea><small>متغیرها: ${esc(x.vars)}</small><button type="button" class="btn" data-s="${x.key}">ذخیره متن</button></div>`).join('') : '<p class="hint">پیش‌نویسی وجود ندارد؛ همه‌ی رویدادها متن دارند.</p>';
+    $('#sdr').querySelectorAll('[data-s]').forEach(b => b.onclick = async () => { const r = await call('sms_admin.php', { op: 'save_draft', event: b.dataset.s, text: $('#sdr').querySelector(`[data-e="${b.dataset.s}"]`).value }); toast(r.message, r.success); loadDrafts(); });
+  };
+  c.insertAdjacentHTML('beforeend', '<div id="sdr"></div>');
+  loadDrafts();
+  const loadHeyats = async () => {
+    const hs = (await call('sms_admin.php?heyats=1')).data.heyats;
+    const rowsOf = h => h.events.map(e => `<div class="row" data-h="${h.id}" data-e="${e.key}"><label><input type="checkbox" class="hy_on" ${e.enabled ? 'checked' : ''}> ${esc(e.title)}</label><textarea class="hy_t" rows="2" maxlength="500">${esc(e.text)}</textarea><button type="button" class="btn hy_s">ذخیره</button></div>`).join('');
+    $('#shy').innerHTML = '<h3>⚙️ تنظیم پیامک هر هیئت</h3><p class="hint">هر رویداد برای هر هیئت جدا روشن/خاموش می‌شود. متن خالی = پیش‌نویس (ارسال نمی‌شود).</p>' + (hs.length ? hs.map(h => `<details data-id="${h.id}"><summary>${esc(h.title)}${+h.sms_skip ? ' <small>(پیامک زمان‌دار این هیئت خاموش است)</small>' : ''}</summary></details>`).join('') : '<p class="hint">هیئتی ثبت نشده است.</p>');
+    // فقط هنگام باز شدن هر هیئت، فرم‌هایش ساخته می‌شود (کاهش DOM برای فهرست‌های بلند)
+    $('#shy').querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => {
+      if (!d.open || d.dataset.ready) return;
+      d.dataset.ready = '1';
+      d.insertAdjacentHTML('beforeend', rowsOf(hs.find(x => String(x.id) === d.dataset.id)));
+      d.querySelectorAll('.hy_s').forEach(b => b.onclick = async () => { const w = b.closest('.row'); const r = await call('sms_admin.php', { op: 'save_heyat', heyat_id: +w.dataset.h, event: w.dataset.e, enabled: w.querySelector('.hy_on').checked, text: w.querySelector('.hy_t').value }); toast(r.message, r.success); });
+    }));
+  };
+  c.insertAdjacentHTML('beforeend', '<div id="shy"></div>');
+  loadHeyats();
   loadLog(1);
 };
 

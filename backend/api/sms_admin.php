@@ -28,6 +28,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $members = (int)$pdo->query("SELECT COUNT(*) FROM members WHERE status='active' AND deleted_at IS NULL")->fetchColumn();
         out(true, '', ['sent' => (int)($c['sent'] ?? 0), 'failed' => (int)($c['failed'] ?? 0), 'today' => $today, 'members' => $members, 'ready' => sms_ready($s), 'master' => sms_master_on($s)]);
     }
+    if (isset($_GET['drafts'])) { // رویدادهای بدون متن = پیش‌نویس؛ ویرایش با op=save_draft
+        $s = sms_settings($pdo);
+        $d = [];
+        foreach (SMS_EVENTS as $k => [$g, $title, $text, $vars]) {
+            if (sms_template($s, $k) === '') {
+                $d[] = ['key' => $k, 'title' => $title, 'default' => $text, 'vars' => $vars, 'on' => (string)($s[sms_keys_for($k)[0]] ?? '') === '1'];
+            }
+        }
+        out(true, '', ['drafts' => $d]);
+    }
+    if (isset($_GET['heyats'])) { // تنظیم هر هیئت × رویداد
+        $hs = $pdo->query('SELECT id,title,sms_text,sms_skip FROM heyats ORDER BY id DESC LIMIT 200')->fetchAll();
+        $s = sms_settings($pdo);
+        foreach ($hs as &$h) {
+            $h['events'] = [];
+            foreach (SMS_HEYAT_EVENTS as $ev => $t) {
+                [$on, $tpl] = sms_heyat_cfg($pdo, $s, $h, $ev);
+                $h['events'][] = ['key' => $ev, 'title' => $t, 'enabled' => $on, 'text' => $tpl];
+            }
+            unset($h['sms_text']);
+        }
+        out(true, '', ['heyats' => $hs]);
+    }
     if (isset($_GET['log'])) {
         $where = ['1=1'];
         $args  = [];
@@ -35,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             $where[] = 'l.category=?';
             $args[]  = (string)$_GET['cat'];
         }
-        if (in_array($_GET['status'] ?? '', ['sent', 'failed'], true)) {
+        if (in_array($_GET['status'] ?? '', ['sent', 'failed', 'demo', 'draft'], true)) {
             $where[] = 'l.status=?';
             $args[]  = (string)$_GET['status'];
         }
@@ -73,13 +96,45 @@ if ($op === 'test') {
     $ok ? out(true, 'پیامک آزمایشی ارسال شد') : out(false, 'ارسال ناموفق: ' . ($err ?: 'نامشخص'), null, 502);
 }
 
+if ($op === 'save_draft') {
+    $e = (string)($d['event'] ?? '');
+    $t = trim((string)($d['text'] ?? ''));
+    if (!isset(SMS_EVENTS[$e]) || mb_strlen($t) > 500) {
+        out(false, 'رویداد یا متن نامعتبر است', null, 422);
+    }
+    $pdo->prepare('INSERT INTO settings(k,v) VALUES(?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)')->execute([sms_keys_for($e)[1], $t]);
+    log_act('sms_template', $e);
+    out(true, $t === '' ? 'متن خالی ماند؛ همچنان پیش‌نویس است' : 'متن ذخیره شد');
+}
+
+if ($op === 'save_heyat') {
+    $hid = (int)($d['heyat_id'] ?? 0);
+    $ev  = (string)($d['event'] ?? '');
+    $t   = trim((string)($d['text'] ?? ''));
+    $ok  = $pdo->prepare('SELECT 1 FROM heyats WHERE id=?');
+    $ok->execute([$hid]);
+    if (!$ok->fetchColumn() || !isset(SMS_HEYAT_EVENTS[$ev]) || mb_strlen($t) > 500) {
+        out(false, 'هیئت، رویداد یا متن نامعتبر است', null, 422);
+    }
+    sms_heyat_table($pdo);
+    $pdo->prepare('INSERT INTO heyat_sms(heyat_id,event,enabled,text) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE enabled=VALUES(enabled), text=VALUES(text)')
+        ->execute([$hid, $ev, empty($d['enabled']) ? 0 : 1, $t]);
+    log_act('sms_heyat_cfg', "$hid:$ev");
+    out(true, $t === '' ? 'ذخیره شد؛ متن خالی است و این مورد پیش‌نویس می‌ماند' : 'تنظیمات این هیئت ذخیره شد');
+}
+
 if ($op === 'preview' || $op === 'send') {
     $aud  = is_array($d['audience'] ?? null) ? $d['audience'] : [];
     $rows = sms_audience($pdo, $aud);
     if ($op === 'preview') {
-        out(true, '', ['count' => count($rows), 'sample' => array_map(fn($r) => trim(($r['first_name'] ?? '') . ' ' . ($r['last_name'] ?? '')) ?: $r['mobile'], array_slice($rows, 0, 5))]);
+        $bad = count(array_filter($rows, fn($r) => !valid_mobile((string)($r['mobile'] ?? ''))));
+        out(true, '', ['count' => count($rows), 'invalid' => $bad, 'len' => sms_parts(trim((string)($d['text'] ?? ''))), 'demo' => demo_mode() && !trim((string)$s['secret_sms_apikey']), 'sample' => array_map(fn($r) => trim(($r['first_name'] ?? '') . ' ' . ($r['last_name'] ?? '')) ?: $r['mobile'], array_slice($rows, 0, 5))]);
     }
     $text = trim((string)($d['text'] ?? ''));
+    if ($text === '') {
+        log_act('sms_draft', (string)($aud['type'] ?? 'all') . ':' . count($rows));
+        out(true, 'متن خالی است؛ به‌عنوان پیش‌نویس ثبت شد و پیامکی ارسال نشد', ['draft' => true, 'sent' => 0]);
+    }
     if (mb_strlen($text) < 3 || mb_strlen($text) > 500) {
         out(false, 'متن پیامک باید بین ۳ تا ۵۰۰ کاراکتر باشد', null, 422);
     }

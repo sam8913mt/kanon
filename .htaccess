@@ -35,6 +35,19 @@ ErrorDocument 404 /frontend/404.html
   AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
 </IfModule>
 
+# ---- cache: versioned assets (3.6.2) ----
+# فایل‌هایی که با ?v=نسخه صدا زده می‌شوند با هر انتشار نشانی‌شان عوض می‌شود؛ پس کش طولانی امن است.
+# فایل‌های بدون ?v= همان کش کوتاه (۵ دقیقه) را نگه می‌دارند.
+<IfModule mod_setenvif.c>
+  SetEnvIf Query_String "(^|&)v=[0-9][0-9.]*" ASSET_VERSIONED
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|woff|woff2|png|jpe?g|webp|svg)$">
+    Header set Cache-Control "public, max-age=31536000, immutable" env=ASSET_VERSIONED
+  </FilesMatch>
+</IfModule>
+
+
 # ---------- فایل‌های حساس ----------
 <FilesMatch "\.(md|sql|log|ini|sh|bak|dist)$|^\.|composer\.(json|lock)$">
   Require all denied

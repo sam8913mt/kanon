@@ -19,6 +19,7 @@ const mediaHref = m => m.path ? (/^https?:/.test(m.path) ? m.path : CFG.BASE + '
 
 /** فراخوانی JSON (GET بدون body، POST با body) */
 async function call(path, body) {
+  if (window.ADMIN_DEMO) return window.demoCall(path, body); // حالت دمو: بدون سرور
   const o = { credentials: 'same-origin' };
   if (body) {
     o.method = 'POST';
@@ -32,6 +33,7 @@ async function call(path, body) {
 
 /** آپلود چندبخشی (multipart) */
 async function upload(path, fd) {
+  if (window.ADMIN_DEMO) return window.demoUpload(path, fd);
   const r = await fetch(CFG.API + '/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': A.csrf }, body: fd });
   if (r.status === 401) location.href = CFG.BASE + '/login';
   try { return await r.json(); } catch (e) { return { success: false, message: 'پاسخ نامعتبر؛ احتمالاً حجم فایل از محدودیت PHP بیشتر است' }; }

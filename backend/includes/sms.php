@@ -70,7 +70,14 @@ function sms_settings(PDO $pdo): array
 /** کلید API وارد شده است؟ */
 function sms_ready(array $s): bool
 {
-    return trim((string)$s['secret_sms_apikey']) !== '';
+    return trim((string)$s['secret_sms_apikey']) !== '' || demo_mode();
+}
+
+/** طول متن و تعداد بخش‌های احتمالی (فارسی/یونیکد: ۷۰ نویسه برای یک بخش، ۶۷ برای هر بخش در پیام چندبخشی) */
+function sms_parts(string $t): array
+{
+    $n = mb_strlen($t);
+    return ['chars' => $n, 'parts' => $n === 0 ? 0 : ($n <= 70 ? 1 : (int)ceil($n / 67))];
 }
 
 /** کلید اصلی روشن است؟ (ذخیره‌نشده = روشن) */
@@ -85,11 +92,11 @@ function sms_event_on(array $s, string $e): bool
     return isset(SMS_EVENTS[$e]) && sms_master_on($s) && sms_ready($s) && (string)($s[sms_keys_for($e)[0]] ?? '') === '1';
 }
 
-/** متن ذخیره‌شده‌ی رویداد؛ خالی = متن پیش‌فرض */
+/** متن ذخیره‌شده‌ی رویداد؛ خالی = پیش‌نویس (ارسال نمی‌شود و با متن پیش‌فرض جایگزین نمی‌شود) */
 function sms_template(array $s, string $e): string
 {
     $t = trim((string)($s[sms_keys_for($e)[1]] ?? ''));
-    return $t !== '' ? $t : (string)SMS_EVENTS[$e][2];
+    return $t;
 }
 
 function sms_render(string $tpl, array $vars): string
@@ -110,7 +117,7 @@ function sms_has_personal(string $tpl): bool
 function sms_otp_enabled(PDO $pdo): bool
 {
     $s = sms_settings($pdo);
-    return $s['sms_otp_enabled'] === '1' && sms_ready($s);
+    return $s['sms_otp_enabled'] === '1' && trim((string)$s['secret_sms_apikey']) !== ''; // در دمو کد واقعی نمی‌رسد؛ پس ورود با کد فعال نمی‌شود
 }
 
 function sms_otp_hash(array $s, string $mobile, string $code): string
@@ -121,6 +128,9 @@ function sms_otp_hash(array $s, string $mobile, string $code): string
 /** ارسال با کاوه‌نگار. true = پذیرفته شد؛ در غیر این صورت $err پر می‌شود */
 function sms_send(array $s, array $to, string $text, ?string &$err = null, int $timeout = 20): bool
 {
+    if (trim((string)$s['secret_sms_apikey']) === '' && demo_mode()) {
+        return true; // حالت دمو: شبیه‌سازی؛ پیامک واقعی ارسال نمی‌شود
+    }
     if (!sms_ready($s)) {
         $err = 'کلید API تنظیم نشده است';
         return false;
@@ -154,20 +164,87 @@ function sms_send(array $s, array $to, string $text, ?string &$err = null, int $
 
 /* ───────────── گزارش و گیرندگان ───────────── */
 
-function sms_log(PDO $pdo, ?int $mid, string $mobile, string $cat, string $body, bool $ok, ?string $err = null, ?string $rt = null, ?int $rid = null): void
+function sms_log(PDO $pdo, ?int $mid, string $mobile, string $cat, string $body, bool $ok, ?string $err = null, ?string $rt = null, ?int $rid = null, ?string $st = null): void
 {
-    try {
-        $pdo->prepare('INSERT INTO sms_log(member_id,mobile,category,body,status,error,ref_type,ref_id) VALUES(?,?,?,?,?,?,?,?)')
-            ->execute([$mid, $mobile, $cat, mb_substr($body, 0, 600), $ok ? 'sent' : 'failed', $err === null ? null : mb_substr($err, 0, 200), $rt, $rid]);
-    } catch (Throwable $e) {
-        error_log('sms_log: ' . $e->getMessage());
+    // وضعیت‌ها: sent | failed | demo (شبیه‌سازی دمو، ارسال واقعی نشده) | draft (متن خالی، ارسال نشده)
+    if ($st === null) {
+        $st = $ok ? 'sent' : 'failed';
+        static $sim = null;
+        if ($sim === null) {
+            $sim = demo_mode() && trim((string)(sms_settings($pdo)['secret_sms_apikey'] ?? '')) === '';
+        }
+        if ($ok && $sim) {
+            $st = 'demo';
+            $err = 'شبیه‌سازی دمو — پیامک واقعی ارسال نشد';
+        }
     }
+    $args = [$mid, $mobile, $cat, mb_substr($body, 0, 600), $st, $err === null ? null : mb_substr($err, 0, 200), $rt, $rid];
+    $sql = 'INSERT INTO sms_log(member_id,mobile,category,body,status,error,ref_type,ref_id) VALUES(?,?,?,?,?,?,?,?)';
+    try {
+        $pdo->prepare($sql)->execute($args);
+    } catch (Throwable $e) {
+        try { // مهاجرت خودکار enum قدیمی (sent/failed) برای وضعیت‌های جدید
+            $pdo->exec("ALTER TABLE sms_log MODIFY status ENUM('sent','failed','demo','draft') NOT NULL DEFAULT 'sent'");
+            $pdo->prepare($sql)->execute($args);
+        } catch (Throwable $e2) {
+            error_log('sms_log: ' . $e2->getMessage());
+        }
+    }
+}
+
+function sms_draft_logged(PDO $pdo, string $cat, string $rt, int $rid, ?int $mid): bool
+{
+    $q = $pdo->prepare("SELECT 1 FROM sms_log WHERE category=? AND ref_type=? AND ref_id=? AND member_id<=>? AND status='draft' LIMIT 1");
+    $q->execute([$cat, $rt, $rid, $mid]);
+    return (bool)$q->fetchColumn();
+}
+
+/** ثبت پیش‌نویس (بدون ارسال) — یک‌بار برای هر رویداد/مرجع/فرد؛ مسیر یکسان برای همه‌ی بخش‌ها */
+function sms_log_draft(PDO $pdo, string $cat, ?string $rt, ?int $rid, ?int $mid = null, string $mobile = ''): void
+{
+    if ($rt && $rid !== null && sms_draft_logged($pdo, $cat, $rt, $rid, $mid)) {
+        return;
+    }
+    sms_log($pdo, $mid, $mobile, $cat, '', false, 'پیش‌نویس: متن خالی است؛ ارسال نشد', $rt, $rid, 'draft');
+}
+
+/* ───────────── تنظیم هر هیئت × هر رویداد ───────────── */
+const SMS_HEYAT_EVENTS = ['heyat_reminder' => 'یادآوری یک روز قبل', 'heyat_timed' => 'پیام زمان‌دار', 'heyat_manual' => 'ارسال فوری'];
+
+function sms_heyat_table(PDO $pdo): void
+{
+    static $done = false; // جلوگیری از اجرای مکرر DDL (قبلاً به‌ازای هر هیئت × رویداد)
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $pdo->exec('CREATE TABLE IF NOT EXISTS heyat_sms (heyat_id INT NOT NULL, event VARCHAR(30) NOT NULL, enabled TINYINT(1) NOT NULL DEFAULT 1, text TEXT NULL, PRIMARY KEY (heyat_id, event)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+}
+
+/** [فعال؟، متن]. بدون ردیف = مثل قبل (متن هیئت sms_text، وگرنه متن عمومی رویداد). ردیف با text='' = پیش‌نویس. */
+function sms_heyat_cfg(PDO $pdo, array $s, array $h, string $ev): array
+{
+    static $all = null; // همه‌ی ردیف‌ها یک‌بار در هر درخواست؛ کلید: «شناسه:رویداد»
+    if ($all === null) {
+        sms_heyat_table($pdo);
+        $all = [];
+        foreach ($pdo->query('SELECT heyat_id,event,enabled,text FROM heyat_sms') as $row) {
+            $all[$row['heyat_id'] . ':' . $row['event']] = $row;
+        }
+    }
+    $r = $all[(int)$h['id'] . ':' . $ev] ?? null;
+    $legacy = trim((string)($h['sms_text'] ?? ''));
+    $base = $legacy !== '' ? $legacy : sms_template($s, $ev === 'heyat_manual' ? 'heyat_reminder' : $ev);
+    if (!$r) {
+        return [true, $base];
+    }
+    return [(int)$r['enabled'] === 1, $r['text'] === null ? $base : trim((string)$r['text'])];
 }
 
 /** قبلاً برای همین مرجع/رویداد پیامک موفق ارسال شده؟ (جلوگیری از تکرار در Cron) */
 function sms_sent_before(PDO $pdo, string $cat, string $rt, int $rid, ?int $mid = null): bool
 {
-    $q = $pdo->prepare("SELECT 1 FROM sms_log WHERE category=? AND ref_type=? AND ref_id=? AND status='sent'" . ($mid ? ' AND member_id=?' : '') . ' LIMIT 1');
+    $q = $pdo->prepare("SELECT 1 FROM sms_log WHERE category=? AND ref_type=? AND ref_id=? AND status IN ('sent','demo')" . ($mid ? ' AND member_id=?' : '') . ' LIMIT 1');
     $q->execute($mid ? [$cat, $rt, $rid, $mid] : [$cat, $rt, $rid]);
     return (bool)$q->fetchColumn();
 }
@@ -175,7 +252,7 @@ function sms_sent_before(PDO $pdo, string $cat, string $rt, int $rid, ?int $mid 
 /** برای کارهای زمان‌دار: اگر قبلاً موفق ارسال شده یا ۳ بار ناموفق بوده، دیگر تلاش نشود (جلوگیری از تکرار بی‌پایان) */
 function sms_should_send(PDO $pdo, string $cat, string $rt, int $rid, ?int $mid = null): bool
 {
-    $q = $pdo->prepare("SELECT SUM(status='sent'), SUM(status='failed') FROM sms_log WHERE category=? AND ref_type=? AND ref_id=?" . ($mid ? ' AND member_id=?' : ''));
+    $q = $pdo->prepare("SELECT SUM(status IN ('sent','demo')), SUM(status='failed') FROM sms_log WHERE category=? AND ref_type=? AND ref_id=?" . ($mid ? ' AND member_id=?' : ''));
     $q->execute($mid ? [$cat, $rt, $rid, $mid] : [$cat, $rt, $rid]);
     [$sent, $failed] = array_map('intval', $q->fetch(PDO::FETCH_NUM));
     return $sent === 0 && $failed < 3;
@@ -219,7 +296,12 @@ function sms_notify(PDO $pdo, string $event, int $mid, array $vars = [], ?string
         if (!$m || $m['status'] !== 'active' || !preg_match('/^09\d{9}$/', (string)$m['mobile'])) {
             return false;
         }
-        $text = sms_render(sms_template($s, $event), $vars + sms_vars_member($m));
+        $tpl = sms_template($s, $event);
+        if ($tpl === '') { // بدون متن: پیش‌نویس ثبت می‌شود، ارسال نمی‌شود (یک‌بار برای هر مرجع/فرد)
+            sms_log_draft($pdo, $event, $rt, $rid, $mid, (string)$m['mobile']);
+            return false;
+        }
+        $text = sms_render($tpl, $vars + sms_vars_member($m));
         $ok = sms_send($s, [$m['mobile']], $text, $err, 8);
         sms_log($pdo, $mid, (string)$m['mobile'], $event, $text, $ok, $ok ? null : (string)$err, $rt, $rid);
         if (!$ok) {
@@ -235,6 +317,9 @@ function sms_notify(PDO $pdo, string $event, int $mid, array $vars = [], ?string
 /** ارسال یک قالب به چند گیرنده؛ [موفق، ناموفق]. اگر متن {name} داشته باشد برای هر نفر جدا ارسال می‌شود */
 function sms_send_members(PDO $pdo, array $rows, string $tpl, string $cat, array $vars = [], ?string $rt = null, ?int $rid = null): array
 {
+    if (trim($tpl) === '') { // متن خالی = پیش‌نویس؛ هیچ پیامکی ارسال نمی‌شود
+        return [0, 0];
+    }
     $s = sms_settings($pdo);
     $ok = 0;
     $fail = 0;

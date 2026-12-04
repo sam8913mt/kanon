@@ -8,7 +8,7 @@ async function boot() {
     const ok = items.filter(n => A.areas.includes(n[2]));
     return ok.length ? `<div class="grp">${title}</div>` + ok.map(n => `<a href="#${n[0]}" data-k="${n[0]}">${n[1]}</a>`).join('') : '';
   }).join('') + '<div class="grp"></div><a href="#" id="out">خروج</a>';
-  $('#out').onclick = async e => { e.preventDefault(); await call('logout.php', {}); location.href = CFG.BASE + '/login'; };
+  $('#out').onclick = async e => { e.preventDefault(); if (window.ADMIN_DEMO) { toast('در حالت دمو خروج لازم نیست؛ برای خروج از دمو از نوار بالا استفاده کنید', true); return; } await call('logout.php', {}); location.href = CFG.BASE + '/login'; };
   const bar = document.querySelector('.bar');
   if (bar && A.areas.includes('settings')) { // کلید سریع حالت دمو در نوار بالا
     const st = (await call('settings.php')).data || {};

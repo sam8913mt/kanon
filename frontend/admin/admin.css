@@ -57,3 +57,23 @@ tr[draggable=true]:hover,.frow:hover{background:var(--soft)}
 
 .btn.tgreen{background:#1f9d62;color:#fff}.btn.tred{background:#d64545;color:#fff}
 .tcard{margin:10px 0}
+
+/* پیامک‌ها در موبایل: ردیف‌های تنظیم زیر هم، فیلدها تمام‌عرض، دکمه‌ها قابل‌لمس */
+@media (max-width:640px){
+  #sdr .row,#shy .row{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+  #sdr textarea,#shy textarea,#sm_t{width:100%;box-sizing:border-box;font-size:16px}
+  #sdr .btn,#shy .btn,#sm_p,#sm_s{min-height:44px}
+  #shy summary{min-height:44px;display:flex;align-items:center}
+  #sl table{min-width:560px}
+}
+
+/* جدول‌های عریض مدیریت در موبایل: اسکرول افقی داخل خود جدول، نه کل صفحه */
+@media (max-width:640px){#c table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}#c td,#c th{white-space:nowrap}#c td:nth-child(n+4){white-space:normal;min-width:160px}}
+
+/* جزئیات پروفایل/رسانه/پرداخت در موبایل */
+@media (max-width:640px){
+  #c .row{flex-wrap:wrap}
+  #c .btn{min-height:44px}
+  #c input,#c select,#c textarea{font-size:16px;max-width:100%;box-sizing:border-box}
+  #c img{max-width:100%;height:auto}
+}
