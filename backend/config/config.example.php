@@ -31,9 +31,10 @@ return [
     //   ساخت هش (روی کامپیوتر خودتان با XAMPP یا در ترمینال cPanel):  php -r "echo password_hash('رمز-دلخواه', PASSWORD_DEFAULT);"
     // - تا وقتی password_hash خالی باشد هیچ‌کس نمی‌تواند به‌عنوان ادمین وارد شود.
     // - با تغییر نام کاربری یا هش، نشست‌های ادمین قبلی هم بلافاصله باطل می‌شوند.
+    // ⚠ فقط نسخهٔ تست (GitHub): کاربر پیش‌فرض admin و رمز Royesh@Test2026 — پیش از هر استقرار واقعی حتماً عوض شود.
     'admin' => [
-        'username'      => 'admin',
-        'password_hash' => '',
+        'username'      => 'mohammadsam',
+        'password_hash' => '$2y$12$LLvDNAcMJeWwmtGRXD.ZMuXfpT3GR/dQFEyadZaP4jtstQSgFqzsy',
     ],
 
     // نشست و امنیت

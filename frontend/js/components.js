@@ -273,6 +273,26 @@ function topSwiper(el, people) {
   });
 }
 
+/** بارگذاری تنبل Swiper (CSS+JS) فقط در صفحه‌هایی که اسلایدر دارند؛ بدون مسدودکردن رندر */
+let _swp = null;
+function ensureSwiper() {
+  if (window.Swiper) return Promise.resolve(true);
+  if (_swp) return _swp;
+  const v = ((document.querySelector('script[src*="config.js"]') || {}).src || '').match(/v=([\d.]+)/);
+  const q = v ? '?v=' + v[1] : '';
+  return (_swp = new Promise(res => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/vendor/swiper-bundle.min.css' + q; document.head.appendChild(l);
+    const s = document.createElement('script'); s.src = 'js/vendor/swiper-bundle.min.js' + q; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s);
+  }));
+}
+/** فهرست کارت‌ها با Swiper (جایگزین شبکهٔ ثابت)؛ اجرای دوباره، نمونهٔ قبلی را آزاد می‌کند */
+async function listSwiper(el, items, o = {}) {
+  if (el._sw) { try { el._sw.destroy(true, true); } catch (e) {} el._sw = null; }
+  await ensureSwiper();
+  el._sw = cardSwiper(el, items, o);
+  return el._sw;
+}
+
 /** اسلایدر کارتی برای فهرست‌ها (فعالیت‌ها، اردوها، آلبوم‌ها، اخبار، کانال‌ها…) */
 function cardSwiper(el, items, o = {}) {
   if (!items.length) { el.className = ''; el.innerHTML = '<p class="muted">موردی ثبت نشده است.</p>'; return null; }

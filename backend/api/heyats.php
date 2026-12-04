@@ -6,4 +6,5 @@ $rows = db()->query("SELECT id,title,caption,image,event_date AS date,TIME_FORMA
 foreach ($rows as &$r) {
     $r['at'] = $r['date'] ? $r['date'] . 'T' . ($r['time'] ?: '00:00') . ':00+03:30' : null;
 }
+public_cache(30);
 out(true, '', $rows);

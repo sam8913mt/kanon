@@ -1,14 +1,13 @@
-/* demo.js — پنل مدیریت در حالت دمو: بدون PHP/دیتابیس/سرویس پیامک. فقط با ?demo=1 یا CFG.DEMO_MODE فعال می‌شود.
-   داده در localStorage همین مرورگر می‌ماند (کلید royesh_admin_demo)؛ بازنشانی: admin/index.html?demo=reset
+/* demo.js — پنل مدیریت در حالت دمو: بدون PHP/دیتابیس/سرویس پیامک.
+   فعال‌سازی: فقط CFG.DEMO_MODE=true در config.js؛ خاموش/روشن از کلید «Demo» در نوار بالای پنل (لینک یا پارامتر آدرس ندارد).
+   داده در localStorage همین مرورگر می‌ماند (کلید royesh_admin_demo)؛ بازنشانی با دکمهٔ نوار هشدار.
    هیچ درخواستی به سرور نمی‌رود و هیچ پیامکی واقعاً ارسال نمی‌شود. مسیر واقعی (core.js → fetch) دست‌نخورده است. */
 (function () {
-  const KEY = 'royesh_admin_demo', FLAG = 'royesh_admin_demo_on', q = new URLSearchParams(location.search);
-  const st = k => { try { return localStorage; } catch (e) { return null; } };
-  let S = null; try { S = st(); } catch (e) {}
-  if (q.get('demo') === 'reset' && S) { S.removeItem(KEY); S.setItem(FLAG, '1'); }
-  else if (q.get('demo') === '1' && S) S.setItem(FLAG, '1');
-  else if (q.get('demo') === '0' && S) { S.removeItem(FLAG); }
-  window.ADMIN_DEMO = !!(window.CFG && CFG.DEMO_MODE) || !!(S && S.getItem(FLAG) === '1');
+  const KEY = 'royesh_admin_demo', OFF = 'royesh_admin_demo_off';
+  let S = null, SS = null; try { S = localStorage; SS = sessionStorage; } catch (e) {}
+  // فعال‌سازی فقط از تنظیم (CFG.DEMO_MODE) و کلید Demo در نوار پنل؛ لینک/پارامتر آدرس وجود ندارد.
+  // خاموش‌کردن از پنل تا بستن همین تب پایدار است (sessionStorage) و بعدش تنظیم دوباره حاکم می‌شود.
+  window.ADMIN_DEMO = !!(window.CFG && CFG.DEMO_MODE) && !(SS && SS.getItem(OFF) === '1');
   if (!window.ADMIN_DEMO) return;
   const NOTE = 'شبیه‌سازی دمو — پیامک واقعی ارسال نشد';
   const EV = [['reg_created', 'registration', 'ثبت‌نام اردو ثبت شد', '{name} عزیز، ثبت‌نام شما در «{camp}» ثبت شد.'], ['reg_approved', 'registration', 'رزرو تأیید شد', '{name} عزیز، رزرو شما در «{camp}» تأیید شد.'], ['reg_rejected', 'registration', 'رزرو رد شد', ''], ['reg_cancelled', 'registration', 'رزرو لغو شد', ''], ['pay_approved', 'payment', 'پرداخت تأیید شد', '{name} عزیز، پرداخت شما برای «{camp}» تأیید شد.'], ['pay_rejected', 'payment', 'پرداخت رد شد', ''], ['camp_changed', 'camp', 'تغییر اطلاعات اردو', '{name} عزیز، اطلاعات «{camp}» تغییر کرد.'], ['camp_reminder', 'camp', 'یادآوری اردو', ''], ['heyat_reminder', 'heyat', 'یادآوری هیئت', 'هیئت «{title}» فردا ساعت {time} برگزار می‌شود.'], ['heyat_timed', 'heyat', 'پیام زمان‌دار هیئت', '']];
@@ -115,7 +114,7 @@
       if (cs.some(i => !D.camps.some(c => c.id === i)) || als.some(i => !ent('albums').some(a => a.id === i))) return bad('شناسهٔ اردو یا آلبوم نامعتبر است');
       (D.access = D.access || {})[b.user_id] = { camp_ids: cs, album_ids: als }; save(); return ok(null, 'دسترسی ذخیره شد');
     }
-    if (p === 'settings.php') { if (b) { Object.assign(D.settings, b.settings || b); save(); return ok(null, 'ذخیره شد (فقط در دمو؛ سرور واقعی تغییر نکرد)'); } return ok({ demo_mode: '1' }); }
+    if (p === 'settings.php') { if (b) { Object.assign(D.settings, b.settings || b); save(); return ok(null, 'ذخیره شد (فقط در دمو؛ سرور واقعی تغییر نکرد)'); } return ok({ demo_mode: D.settings.demo_mode ?? '1' }); }
     if (p === 'profile/user.php') {
       const id = +g.get('id'), pr = D.profiles.find(x => x.id === id), sec = g.get('section') || 'profile';
       if (!pr) return bad('پروفایل پیدا نشد');
@@ -199,6 +198,7 @@
       if (!sch(e)) return bad('بخش «' + e + '» در پنل تعریف نشده است');
       return ok(ent(e).filter(r => [...g.entries()].every(([k, v]) => !k.startsWith('f_') || String(r[k.slice(2)] ?? '') === v)));
       }
+      if (e === 'settings' && b.data && b.data.k === 'demo_mode') { D.settings.demo_mode = String(b.data.v ?? ''); save(); if (D.settings.demo_mode === '0') { try { SS.setItem(OFF, '1'); } catch (x) {} window.ADMIN_DEMO = false; } return ok(null, 'ذخیره شد'); }
       if (e === 'settings' && b.data && typeof b.data.k === 'string') { D.settings[b.data.k] = String(b.data.v ?? ''); if (b.data.k.startsWith('sms_tpl_')) D.tpl[b.data.k.slice(8)] = String(b.data.v ?? '').trim(); save(); return ok(null, 'ذخیره شد'); }
       if (!sch(e)) return bad('بخش «' + e + '» در پنل تعریف نشده است');
       const rows = ent(e), pk = sch(e).pk || 'id', find = id => rows.find(r => String(r[pk]) === String(id));
@@ -255,5 +255,8 @@
     const u = document.createElement('a'); u.href = URL.createObjectURL(blob); u.download = bk ? 'demo-backup.json' : 'demo-registrations.csv'; u.click(); alert('نمایشی: این فایل از دادهٔ دمو ساخته شد؛ پشتیبان یا خروجی واقعی نیست.');
   }, true);
   window.demoCall = (path, body) => Promise.resolve(handle(path, body));
-  document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('afterbegin', '<div role="status" style="background:#fff3cd;color:#664d03;padding:8px 12px;font-size:14px;text-align:center">🧪 حالت دمو: داده فقط در همین مرورگر می‌ماند و پیامک واقعی ارسال نمی‌شود. <a href="?demo=reset">بازنشانی دادهٔ دمو</a> · <a href="?demo=0">خروج از دمو</a></div>'));
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.insertAdjacentHTML('afterbegin', '<div role="status" style="background:#fff3cd;color:#664d03;padding:8px 12px;font-size:14px;text-align:center">🧪 حالت دمو: داده فقط در همین مرورگر می‌ماند و پیامک واقعی ارسال نمی‌شود. <button type="button" id="demo-reset" class="btn alt" style="min-height:32px;padding:2px 10px">بازنشانی دادهٔ دمو</button> <small>(خاموش/روشن‌کردن از کلید Demo در نوار بالای پنل)</small></div>');
+    const r = document.getElementById('demo-reset'); if (r) r.onclick = () => { if (!confirm('همهٔ داده‌های دمو به حالت اولیه برگردد؟')) return; try { S.removeItem(KEY); } catch (e) {} location.reload(); };
+  });
 })();

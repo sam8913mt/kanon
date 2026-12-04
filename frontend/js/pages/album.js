@@ -10,5 +10,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const M = A.media || [];
   if (byId('fl')) renderFiles(byId('fl'), A.files);
   if (!M.length) { byId('g').innerHTML = '<p class="muted">هنوز تصویر یا ویدئویی اضافه نشده است.</p>'; return; }
-  renderGallery(byId('g'), M);
+  await ensureSwiper();
+  if (window.Swiper) imgSwiper(byId('g'), M); else renderGallery(byId('g'), M); // بدون Swiper: گالری ساده
 });

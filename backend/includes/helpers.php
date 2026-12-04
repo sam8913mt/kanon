@@ -71,6 +71,14 @@ function demo_mode(): bool
 }
 
 /** پاسخ JSON استاندارد و پایان اجرا: {success, message, data} */
+/** کش کوتاه مرورگر/CDN برای خواندنی‌های عمومیِ مستقل از کاربر (کاهش بار سرور و دیتابیس). فقط GET. */
+function public_cache(int $ttl = 30): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !headers_sent()) {
+        header('Cache-Control: public, max-age=' . $ttl . ', stale-while-revalidate=120');
+    }
+}
+
 function out(bool $ok, string $msg = '', $data = null, int $code = 200): void
 {
     while (ob_get_level() > 0) {

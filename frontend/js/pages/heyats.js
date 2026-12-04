@@ -13,12 +13,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     <small>${esc(fmtDate(h.date))}${h.time ? ' — ساعت ' + esc(h.time) : ''}</small>
     ${live ? `<div class="cd-t" data-at="${esc(h.at)}"></div>` : ''}</div></article>`;
 
-  byId('g').className = 'grid';
-  byId('g').innerHTML = up.map(h => card(h, true)).join('') || '<p class="muted">هیئت پیش‌رویی ثبت نشده است.</p>';
-  if (past.length) { byId('ph').hidden = false; byId('g2').className = 'grid'; byId('g2').innerHTML = past.map(h => card(h, false)).join(''); }
-  reveal(document.querySelectorAll('#g > *, #g2 > *'));
+  await listSwiper(byId('g'), up.map(h => card(h, true)));
+  if (!up.length) byId('g').innerHTML = '<p class="muted">هیئت پیش‌رویی ثبت نشده است.</p>';
+  if (past.length) { byId('ph').hidden = false; await listSwiper(byId('g2'), past.map(h => card(h, false))); }
 
-  const tick = () => document.querySelectorAll('.cd-t').forEach(el => {
+  const tick = () => document.hidden || document.querySelectorAll('.cd-t').forEach(el => {
     let d = Math.floor((new Date(el.dataset.at).getTime() - Date.now()) / 1000);
     if (d <= 0) { el.innerHTML = '<div class="cd-now">زمان برگزاری فرا رسیده است</div>'; return; }
     el.innerHTML = '<div class="cd-n">' + [['روز', 86400], ['ساعت', 3600], ['دقیقه', 60], ['ثانیه', 1]].map(([l, k]) => { const n = Math.floor(d / k); d -= n * k; return `<div><b>${n}</b><small>${l}</small></div>`; }).join('') + '</div>';

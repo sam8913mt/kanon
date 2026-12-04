@@ -603,8 +603,14 @@ INSERT INTO form_options(field_id,label,sort_order) VALUES
 -- ALTER TABLE heyats ADD COLUMN sms_skip TINYINT(1) NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS sms_log (
   id INT AUTO_INCREMENT PRIMARY KEY, member_id INT NULL, mobile VARCHAR(15) NOT NULL, category VARCHAR(40) NOT NULL,
-  body VARCHAR(600) NOT NULL, status ENUM('sent','failed') NOT NULL DEFAULT 'sent', error VARCHAR(200) NULL,
+  body VARCHAR(600) NOT NULL, status ENUM('sent','failed','demo','draft') NOT NULL DEFAULT 'sent', error VARCHAR(200) NULL,
   ref_type VARCHAR(20) NULL, ref_id INT NULL, created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX (category, created_at), INDEX (ref_type, ref_id), INDEX (member_id), INDEX (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- تنظیم پیامک هر هیئت × رویداد (متن خالی = پیش‌نویس)
+CREATE TABLE IF NOT EXISTS heyat_sms (
+  heyat_id INT NOT NULL, event VARCHAR(30) NOT NULL, enabled TINYINT(1) NOT NULL DEFAULT 1, text TEXT NULL,
+  PRIMARY KEY (heyat_id, event)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT IGNORE INTO settings(k,v) VALUES ('sms_master','1');

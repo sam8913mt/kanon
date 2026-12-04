@@ -54,3 +54,13 @@ fieldset.fs legend{padding:0 6px;color:var(--navy);font-weight:700}
 .files{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .files li{padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .files small{color:var(--muted,#667)}
+
+/* Swiper فهرست‌ها (همهٔ صفحه‌ها) */
+.sw-c .swiper-slide{width:82%;height:auto}
+.sw-c .swiper-slide>.card,.sw-c .swiper-slide>article{height:100%}
+@media (min-width:640px){.sw-c .swiper-slide{width:calc(50% - 8px)}}
+@media (min-width:1000px){.sw-c .swiper-slide{width:calc(33.333% - 11px)}}
+.sw-fb .swiper-wrapper{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.sw-fb .swiper-slide{flex:0 0 78%;max-width:320px;scroll-snap-align:center}
+.sw-fb .swiper-pagination{display:none}
+.sw-c .swiper-pagination{position:static;margin-top:10px}

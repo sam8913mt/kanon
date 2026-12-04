@@ -11,6 +11,7 @@ if (!empty($_GET['slug'])) {
 $s = $pdo->prepare($sql . ' ORDER BY created_at DESC LIMIT 200');
 $s->execute($p);
 $rows = $s->fetchAll();
+if ($rows) { public_cache(30); }
 if (!empty($_GET['slug'])) {
     $rows ? out(true, '', $rows[0]) : out(false, 'خبر پیدا نشد', null, 404);
 }

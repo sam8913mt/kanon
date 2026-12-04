@@ -118,19 +118,35 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $pdo = new PDO("mysql:host={$d['host']};dbname={$d['name']};charset=utf8mb4", $d['user'], $dbpass, $opt);
                 $msgs[] = 'اتصال به دیتابیس برقرار شد.';
 
-                $has = (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'camps'")->fetchColumn() > 0;
-                if ($has) {
-                    $msgs[] = 'جدول‌ها از قبل وجود دارند؛ Import انجام نشد (داده‌های موجود دست‌نخورده ماند).';
-                } elseif ($import) {
-                    if (!is_file($sqlFile)) throw new RuntimeException('فایل database/royesh-all.sql پیدا نشد (شاید پوشه‌ی database را حذف کرده‌اید). در phpMyAdmin Import کنید.');
-                    $n = 0;
-                    foreach (sql_statements((string)file_get_contents($sqlFile)) as $st) {
-                        if (preg_match('/^(CREATE\s+DATABASE|USE)\b/i', $st)) continue; // دیتابیس همین فرم انتخاب می‌شود
-                        $pdo->exec($st); $n++;
+                // وارد کردن هوشمند: فقط جدول‌هایی که وجود ندارند ساخته می‌شوند؛ جدول‌های موجود و داده‌هایشان دست‌نخورده می‌مانند.
+                if ($import) {
+                    if (!is_file($sqlFile)) throw new RuntimeException('فایل database/royesh-all.sql پیدا نشد (پوشهٔ database را کنار نصب‌کننده بگذارید). یا از phpMyAdmin Import کنید.');
+                    $existing = [];
+                    foreach ($pdo->query('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()')->fetchAll(PDO::FETCH_COLUMN) as $tn) {
+                        $existing[strtolower((string)$tn)] = true;
                     }
-                    $msgs[] = "فایل SQL وارد شد ($n دستور).";
+                    $tableOf = static function (string $st): ?string {
+                        return preg_match('/^(?:CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|INSERT(?:\s+IGNORE)?\s+INTO|REPLACE\s+INTO|ALTER\s+TABLE|UPDATE|DELETE\s+FROM|CREATE\s+(?:UNIQUE\s+)?INDEX\s+\S+\s+ON)\s+`?(\w+)`?/i', $st, $m) ? strtolower($m[1]) : null;
+                    };
+                    $created = []; $kept = []; $n = 0;
+                    foreach (sql_statements((string)file_get_contents($sqlFile)) as $st) {
+                        if (preg_match('/^(CREATE\s+DATABASE|USE|DROP)\b/i', $st)) continue; // هرگز دیتابیس/جدول موجود را حذف یا عوض نمی‌کنیم
+                        $tn = $tableOf($st);
+                        if ($tn !== null && preg_match('/^CREATE\s+TABLE/i', $st)) {
+                            if (isset($existing[$tn])) { $kept[] = $tn; continue; } // جدول موجود: ساخته نشود
+                            $pdo->exec($st); $n++; $created[$tn] = true; $existing[$tn] = true;
+                        } elseif ($tn !== null) {
+                            if (!isset($created[$tn])) continue; // داده/تغییر فقط برای جدول‌های تازه‌ساخته‌شده؛ داده‌ی موجود تکرار یا بازنویسی نشود
+                            $pdo->exec($st); $n++;
+                        } else {
+                            $pdo->exec($st); $n++; // SET NAMES / SET FOREIGN_KEY_CHECKS و مانند آن
+                        }
+                    }
+                    $msgs[] = count($created) . ' جدول جدید ساخته شد' . ($created ? ' (' . implode('، ', array_keys($created)) . ')' : '') . '.';
+                    if ($kept) $msgs[] = count($kept) . ' جدول از قبل وجود داشت و دست‌نخورده ماند (' . implode('، ', $kept) . ').';
+                    $msgs[] = "اجرای SQL تمام شد ($n دستور).";
                 } else {
-                    $msgs[] = 'Import انتخاب نشده بود؛ جدول‌ها باید در phpMyAdmin ساخته شوند.';
+                    $msgs[] = 'Import انجام نشد؛ جدول‌ها را خودتان با phpMyAdmin وارد کنید.';
                 }
 
                 // ----- نوشتن config.php
@@ -195,8 +211,9 @@ $body .= '<form method="post" autocomplete="off"><input type="hidden" name="csrf
   . '<label class="chk"><input type="checkbox" name="import" value="1" checked>جدول‌ها و داده‌های پیش‌فرض را Import کن (فقط اگر دیتابیس خالی باشد)</label>'
   . '<h2>ادمین</h2>'
   . '<label>نام کاربری ادمین</label><input type="text" name="admin" value="' . h($d['admin']) . '" required>'
-  . '<div class="row"><div><label>گذرواژه (حداقل ۸ نویسه)</label><input type="password" name="p1" required autocomplete="new-password"></div>'
-  . '<div><label>تکرار گذرواژه</label><input type="password" name="p2" required autocomplete="new-password"></div></div>'
+  . '<p><small>⚠ نسخهٔ تست GitHub: کاربر پیش‌فرض <b dir="ltr">admin</b> و رمز <b dir="ltr">Royesh@Test2026</b> از پیش پر شده است (قابل تغییر). برای استقرار واقعی حتماً عوض کنید.</small></p>'
+  . '<div class="row"><div><label>گذرواژه (حداقل ۸ نویسه)</label><input type="password" name="p1" value="Royesh@Test2026" required autocomplete="new-password"></div>'
+  . '<div><label>تکرار گذرواژه</label><input type="password" name="p2" value="Royesh@Test2026" required autocomplete="new-password"></div></div>'
   . '<h2>آدرس سایت <small>(اختیاری)</small></h2>'
   . '<input type="text" name="site" value="' . h($d['site']) . '" placeholder="خالی = تشخیص خودکار"><small>مثال: https://example.ir</small><br>'
   . '<button type="submit">نصب</button></form></div>';

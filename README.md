@@ -1,3 +1,5 @@
+> ⚠ **نسخهٔ تست (GitHub):** ورود پیش‌فرض مدیر — کاربر `admin` و رمز `Royesh@Test2026` (در `backend/config/config.example.php` و فرم `install.php`). این فقط برای تست است؛ در نسخه‌های host و xampp رمز پیش‌فرض وجود ندارد.
+
 # کانون نخبه‌پروری رویش (royesh)
 
 وب‌سایت و پنل مدیریت کانون — PHP 8 + MySQL + JavaScript خالص (بدون وابستگی ساخت).
