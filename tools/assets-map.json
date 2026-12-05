@@ -1,0 +1,422 @@
+{
+ "404": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js"
+  ]
+ },
+ "about": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/about.js"
+  ]
+ },
+ "album": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/album.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/album.js"
+  ]
+ },
+ "albums": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/albums.js"
+  ]
+ },
+ "article": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/camp.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/article.js"
+  ]
+ },
+ "camp": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/camp.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/camp.js"
+  ]
+ },
+ "camps": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/camps.js"
+  ]
+ },
+ "channels": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/channels.js"
+  ]
+ },
+ "complete-profile": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/member.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/validation.js",
+   "js/pages/complete-profile.js"
+  ]
+ },
+ "contact": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/contact.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/contact.js"
+  ]
+ },
+ "dashboard": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/profile.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/validation.js",
+   "js/profile-view.js",
+   "js/pages/dashboard.js"
+  ]
+ },
+ "heyats": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/heyats.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/heyats.js"
+  ]
+ },
+ "index": {
+  "css": [
+   "css/vendor/swiper-bundle.min.css",
+   "css/style.css",
+   "css/components.css",
+   "css/pages/home.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/vendor/swiper-bundle.min.js",
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/home.js"
+  ]
+ },
+ "login": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/login.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/login.js"
+  ]
+ },
+ "news": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/news.js"
+  ]
+ },
+ "page": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/page.js"
+  ]
+ },
+ "pay": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/validation.js",
+   "js/pages/pay.js"
+  ]
+ },
+ "profile": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/profile.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/validation.js",
+   "js/profile-view.js",
+   "js/pages/profile.js"
+  ]
+ },
+ "register-success": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/pages/register-success.js"
+  ]
+ },
+ "register": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/register.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/validation.js",
+   "js/pages/register.js"
+  ]
+ },
+ "signup": {
+  "css": [
+   "css/style.css",
+   "css/components.css",
+   "css/pages/member.css",
+   "css/fun.css",
+   "css/responsive.css",
+   "css/enhance.css"
+  ],
+  "js": [
+   "js/jalali.js",
+   "js/enhance.js",
+   "js/api.js",
+   "js/seo.js",
+   "js/components.js",
+   "js/app.js",
+   "js/pwa.js",
+   "js/validation.js",
+   "js/pages/signup.js"
+  ]
+ }
+}

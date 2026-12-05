@@ -1,0 +1,12 @@
+backend/config/config.php
+backend/storage/error.log
+backend/storage/demo_seed.fail
+backend/storage/private/*
+!backend/storage/private/.htaccess
+!backend/storage/private/.gitkeep
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
+*.log
+.DS_Store
+backend/storage/schema.ok
